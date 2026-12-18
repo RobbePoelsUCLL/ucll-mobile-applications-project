@@ -8,6 +8,7 @@
     "tunnel": "expo start --tunnel",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "test": "vitest run",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
     "prebuild": "expo prebuild --clean",
@@ -42,7 +43,8 @@
     "cypress": "^13.17.0",
     "storybook": "^10.5.10",
     "typescript": "^5.3.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vitest": "^3.2.7"
   },
   "private": true
 }
