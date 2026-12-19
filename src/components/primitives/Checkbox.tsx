@@ -14,6 +14,8 @@ export function Checkbox({ label, checked, onChange, testID }: CheckboxProps) {
       onPress={() => onChange(!checked)}
       style={styles.container}
       testID={testID}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
     >
       <View style={[styles.box, checked && styles.boxChecked]}>
         {checked && <Text size="sm">✓</Text>}

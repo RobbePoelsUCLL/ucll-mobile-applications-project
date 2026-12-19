@@ -15,6 +15,8 @@ export function Radio({ label, value, selected, onSelect, testID }: RadioProps) 
       onPress={() => onSelect(value)}
       style={styles.container}
       testID={testID}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
     >
       <View style={[styles.circle, selected && styles.circleSelected]}>
         {selected && <View style={styles.dot} />}

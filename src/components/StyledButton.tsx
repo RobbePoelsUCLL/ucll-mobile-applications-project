@@ -23,6 +23,9 @@ export function StyledButton({
       disabled={isLoading}
       style={[styles.base, styles[variant], isLoading && styles.disabled]}
       testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isLoading }}
+      accessibilityLabel={label}
     >
       {isLoading ? <Spinner size="small" /> : <Text weight="medium">{label}</Text>}
     </Pressable>
