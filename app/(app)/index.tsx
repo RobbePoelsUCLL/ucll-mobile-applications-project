@@ -16,11 +16,16 @@ import {
 } from '../../src/services';
 import { selectRandomLocation } from '../../src/domain/locationSelection';
 import type { Location as LocationType, Theme } from '../../src/types';
+import { useRouteStore } from '../../src/state/useRouteStore';
 
 const RADIUS_OPTIONS = [1, 3, 5, 10, 25];
 
 export default function HomeScreen() {
   const { user, logout } = useAuthStore();
+  const routeStatus = useRouteStore((state) => state.status);
+  const prepareRoute = useRouteStore((state) => state.prepareRoute);
+  const startRoute = useRouteStore((state) => state.startRoute);
+  const stopRoute = useRouteStore((state) => state.stopRoute);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [locations, setLocations] = useState<LocationType[]>([]);
   const [visitedLocationIds, setVisitedLocationIds] = useState<number[]>([]);
@@ -32,7 +37,6 @@ export default function HomeScreen() {
   const [isSelecting, setIsSelecting] = useState(false);
   const [error, setError] = useState('');
   const [noMatches, setNoMatches] = useState(false);
-  const [locationFound, setLocationFound] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -94,7 +98,7 @@ export default function HomeScreen() {
         : [...current, themeId],
     );
     setNoMatches(false);
-    setLocationFound(false);
+    stopRoute();
     setError('');
   }
 
@@ -103,17 +107,18 @@ export default function HomeScreen() {
     const nextRadius = RADIUS_OPTIONS[Math.min(currentIndex + 1, RADIUS_OPTIONS.length - 1)];
     setMaxDistanceKm(nextRadius);
     setNoMatches(false);
+    stopRoute();
   }
 
   function changeCategories() {
     setSelectedThemeIds([]);
     setNoMatches(false);
+    stopRoute();
   }
 
   async function findLocation() {
     setError('');
     setNoMatches(false);
-    setLocationFound(false);
 
     if (selectedThemeIds.length === 0) {
       setError('Select at least one category.');
@@ -142,7 +147,15 @@ export default function HomeScreen() {
       return;
     }
 
-    setLocationFound(true);
+    prepareRoute(selectedLocation, {
+      latitude: currentLocation.coords.latitude,
+      longitude: currentLocation.coords.longitude,
+    });
+  }
+
+  async function handleLogout() {
+    stopRoute();
+    await logout();
   }
 
   return (
@@ -155,6 +168,39 @@ export default function HomeScreen() {
 
         {isCatalogLoading ? (
           <Spinner />
+        ) : routeStatus === 'active' ? (
+          <EmptyState
+            title="Your surprise route has started"
+            description="Checkpoint guidance will be added next. Stopping now will keep the destination hidden."
+            action={
+              <StyledButton
+                label="Stop route"
+                onPress={stopRoute}
+                variant="secondary"
+                testID="stop-route"
+              />
+            }
+          />
+        ) : routeStatus === 'ready' ? (
+          <EmptyState
+            title="Your surprise is ready"
+            description="Start the route when you are ready. The destination will stay hidden."
+            action={
+              <Stack gap="sm">
+                <StyledButton
+                  label="Start route"
+                  onPress={startRoute}
+                  testID="start-route"
+                />
+                <StyledButton
+                  label="Cancel"
+                  onPress={stopRoute}
+                  variant="secondary"
+                  testID="cancel-route"
+                />
+              </Stack>
+            }
+          />
         ) : (
           <>
             <Stack gap="sm">
@@ -185,7 +231,7 @@ export default function HomeScreen() {
                   onSelect={() => {
                     setMaxDistanceKm(radius);
                     setNoMatches(false);
-                    setLocationFound(false);
+                    stopRoute();
                   }}
                   testID={`radius-${radius}`}
                 />
@@ -228,11 +274,6 @@ export default function HomeScreen() {
                   </Stack>
                 }
               />
-            ) : locationFound ? (
-              <EmptyState
-                title="A location was found"
-                description="The destination stays hidden until the route navigation starts."
-              />
             ) : (
               <StyledButton
                 label="Find location"
@@ -244,7 +285,7 @@ export default function HomeScreen() {
           </>
         )}
 
-        <StyledButton label="Log out" onPress={logout} variant="secondary" testID="logout" />
+        <StyledButton label="Log out" onPress={handleLogout} variant="secondary" testID="logout" />
       </Stack>
     </Screen>
   );
