@@ -10,6 +10,12 @@ interface LocationRow {
   themes: Theme[] | null;
 }
 
+function mapCoordinate(value: number | string | null): number | null {
+  if (value === null) return null;
+  const numberValue = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(numberValue) ? numberValue : null;
+}
+
 export async function getLocationsWithThemes(): Promise<Location[]> {
   const { data, error } = await supabase
     .from('locations')
@@ -23,8 +29,8 @@ export async function getLocationsWithThemes(): Promise<Location[]> {
     id: row.id,
     name: row.name,
     description: row.description,
-    latitude: row.latitude,
-    longitude: row.longitude,
+    latitude: mapCoordinate(row.latitude),
+    longitude: mapCoordinate(row.longitude),
     themes: row.themes ?? [],
   }));
 }
