@@ -9,7 +9,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nielsjacobs.ucllmobilestarter"
+      "bundleIdentifier": "com.ucllmobilestarter"
     },
     "android": {
       "adaptiveIcon": {
