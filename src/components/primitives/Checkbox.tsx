@@ -5,11 +5,16 @@ interface CheckboxProps {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  testID?: string;
 }
 
-export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, onChange, testID }: CheckboxProps) {
   return (
-    <Pressable onPress={() => onChange(!checked)} style={styles.container}>
+    <Pressable
+      onPress={() => onChange(!checked)}
+      style={styles.container}
+      testID={testID}
+    >
       <View style={[styles.box, checked && styles.boxChecked]}>
         {checked && <Text size="sm">✓</Text>}
       </View>

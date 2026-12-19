@@ -6,11 +6,16 @@ interface RadioProps {
   value: string;
   selected: boolean;
   onSelect: (value: string) => void;
+  testID?: string;
 }
 
-export function Radio({ label, value, selected, onSelect }: RadioProps) {
+export function Radio({ label, value, selected, onSelect, testID }: RadioProps) {
   return (
-    <Pressable onPress={() => onSelect(value)} style={styles.container}>
+    <Pressable
+      onPress={() => onSelect(value)}
+      style={styles.container}
+      testID={testID}
+    >
       <View style={[styles.circle, selected && styles.circleSelected]}>
         {selected && <View style={styles.dot} />}
       </View>
