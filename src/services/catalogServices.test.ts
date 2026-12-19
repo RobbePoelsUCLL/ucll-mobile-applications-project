@@ -66,6 +66,29 @@ describe('catalog services', () => {
     expect(query.order).toHaveBeenCalledWith('name');
   });
 
+  it('maps numeric coordinate strings returned by Supabase', async () => {
+    const locations = [
+      {
+        id: 5,
+        name: 'Old Town',
+        description: 'Historic center',
+        latitude: '50.8503',
+        longitude: '4.3517',
+        themes: [],
+      },
+    ];
+    const query = createQueryBuilder({ data: locations, error: null });
+    mocks.from.mockReturnValue(query);
+
+    await expect(getLocationsWithThemes()).resolves.toEqual([
+      {
+        ...locations[0],
+        latitude: 50.8503,
+        longitude: 4.3517,
+      },
+    ]);
+  });
+
   it('loads visit IDs for the authenticated user only', async () => {
     const query = createQueryBuilder({
       data: [{ location_id: 4 }, { location_id: 9 }],
