@@ -5,8 +5,8 @@ interface LocationRow {
   id: number;
   name: string;
   description: string | null;
-  latitude: number | null;
-  longitude: number | null;
+  latitude: number | string | null;
+  longitude: number | string | null;
   themes: Theme[] | null;
 }
 
