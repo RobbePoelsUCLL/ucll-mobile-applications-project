@@ -17,6 +17,8 @@ import {
 import { selectRandomLocation } from '../../src/domain/locationSelection';
 import type { Location as LocationType, Theme } from '../../src/types';
 import { useRouteStore } from '../../src/state/useRouteStore';
+import { CartoMap } from '../../src/components/route/CartoMap';
+import { isCartoBasemapConfigured } from '../../src/lib/cartoBasemap';
 
 const RADIUS_OPTIONS = [1, 3, 5, 10, 25];
 
@@ -26,6 +28,7 @@ export default function HomeScreen() {
   const prepareRoute = useRouteStore((state) => state.prepareRoute);
   const startRoute = useRouteStore((state) => state.startRoute);
   const stopRoute = useRouteStore((state) => state.stopRoute);
+  const startingPoint = useRouteStore((state) => state.startingPoint);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [locations, setLocations] = useState<LocationType[]>([]);
   const [visitedLocationIds, setVisitedLocationIds] = useState<number[]>([]);
@@ -36,6 +39,8 @@ export default function HomeScreen() {
   const [isLocationLoading, setIsLocationLoading] = useState(true);
   const [isSelecting, setIsSelecting] = useState(false);
   const [error, setError] = useState('');
+  const [mapError, setMapError] = useState('');
+  const [locationWatchError, setLocationWatchError] = useState('');
   const [noMatches, setNoMatches] = useState(false);
 
   useEffect(() => {
@@ -90,6 +95,44 @@ export default function HomeScreen() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (routeStatus !== 'active') return;
+
+    let isMounted = true;
+    let subscription: Location.LocationSubscription | null = null;
+
+    void Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.Balanced,
+        distanceInterval: 5,
+        timeInterval: 5000,
+      },
+      (position) => {
+        if (isMounted) {
+          setCurrentLocation(position);
+          setLocationWatchError('');
+        }
+      },
+    )
+      .then((locationSubscription) => {
+        if (isMounted) {
+          subscription = locationSubscription;
+        } else {
+          locationSubscription.remove();
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setLocationWatchError('Live location updates are unavailable. The map shows your last known position.');
+        }
+      });
+
+    return () => {
+      isMounted = false;
+      subscription?.remove();
+    };
+  }, [routeStatus]);
 
   function toggleTheme(themeId: number) {
     setSelectedThemeIds((current) =>
@@ -169,18 +212,52 @@ export default function HomeScreen() {
         {isCatalogLoading ? (
           <Spinner />
         ) : routeStatus === 'active' ? (
-          <EmptyState
-            title="Your surprise route has started"
-            description="Checkpoint guidance will be added next. Stopping now will keep the destination hidden."
-            action={
+          startingPoint === null ? (
+            <EmptyState
+              title="Route location unavailable"
+              description="Stop this route and choose a destination again."
+              action={
+                <StyledButton
+                  label="Stop route"
+                  onPress={stopRoute}
+                  variant="secondary"
+                  testID="stop-route"
+                />
+              }
+            />
+          ) : (
+            <Stack gap="md">
+              <Text size="lg" weight="bold">Your surprise route has started</Text>
+              <Text size="sm">
+                This map preview shows your location only. The destination remains hidden.
+              </Text>
+              {!isCartoBasemapConfigured && (
+                <Text color="red" testID="carto-key-warning">
+                  Add EXPO_PUBLIC_CARTO_API_KEY to your local environment to load CARTO map tiles.
+                </Text>
+              )}
+              {mapError !== '' && <Text color="red">{mapError}</Text>}
+              {locationWatchError !== '' && <Text>{locationWatchError}</Text>}
+              <CartoMap
+                center={startingPoint}
+                currentPosition={
+                  currentLocation === null
+                    ? startingPoint
+                    : {
+                        latitude: currentLocation.coords.latitude,
+                        longitude: currentLocation.coords.longitude,
+                      }
+                }
+                onError={setMapError}
+              />
               <StyledButton
                 label="Stop route"
                 onPress={stopRoute}
                 variant="secondary"
                 testID="stop-route"
               />
-            }
-          />
+            </Stack>
+          )
         ) : routeStatus === 'ready' ? (
           <EmptyState
             title="Your surprise is ready"
