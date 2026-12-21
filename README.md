@@ -11,3 +11,13 @@ EXPO_PUBLIC_CARTO_API_KEY = <carto-api-key>
 ```
 
 Restart Expo after changing environment variables. CARTO keys are included in client apps, so restrict the key to the app's web origin and native applications. Keep the OpenStreetMap and CARTO attribution shown on the map.
+
+## Walking route prototype
+
+The app requests a hidden walking route from GraphHopper when **Start route** is selected. Add your GraphHopper API key to `.env`:
+
+```env
+EXPO_PUBLIC_GRAPHHOPPER_API_KEY = <graphhopper-api-key>
+```
+
+The API key is bundled into client apps and can be extracted. Use a restricted key if GraphHopper supports the restrictions needed for your apps; for production, proxy requests through a trusted backend. The generated route and destination are held in memory and are not drawn on the map yet.
