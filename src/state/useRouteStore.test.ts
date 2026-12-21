@@ -46,6 +46,19 @@ describe('useRouteStore', () => {
     expect(useRouteStore.getState().status).toBe('idle');
   });
 
+  it('returns to the ready state if route preparation fails', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+
+    useRouteStore.getState().routePreparationFailed();
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'ready',
+      destination,
+      walkingRoute: null,
+    });
+  });
+
   it('stops the route and clears its destination without recording a visit', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
     useRouteStore.getState().startRoute();
