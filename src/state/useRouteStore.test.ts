@@ -12,6 +12,11 @@ const destination: Location = {
 };
 
 const startingPoint = { latitude: 50.8, longitude: 4.3 };
+const walkingRoute = {
+  coordinates: [startingPoint, { latitude: 50.85, longitude: 4.35 }],
+  distanceMeters: 10000,
+  durationMilliseconds: 7200000,
+};
 
 describe('useRouteStore', () => {
   beforeEach(() => {
@@ -28,20 +33,31 @@ describe('useRouteStore', () => {
     });
   });
 
-  it('starts a prepared route without removing its private destination state', () => {
+  it('starts route preparation for a selected destination', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
 
-    useRouteStore.getState().startRoute();
+    useRouteStore.getState().beginRoutePreparation();
+
+    expect(useRouteStore.getState().status).toBe('preparing');
+  });
+
+  it('starts a prepared walking route without removing its private destination state', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+
+    useRouteStore.getState().startRoute(walkingRoute);
 
     expect(useRouteStore.getState()).toMatchObject({
       status: 'active',
       destination,
       startingPoint,
+      walkingRoute,
     });
   });
 
   it('does not start a route when no destination has been prepared', () => {
-    useRouteStore.getState().startRoute();
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute);
 
     expect(useRouteStore.getState().status).toBe('idle');
   });
@@ -61,7 +77,8 @@ describe('useRouteStore', () => {
 
   it('stops the route and clears its destination without recording a visit', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
-    useRouteStore.getState().startRoute();
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute);
 
     useRouteStore.getState().stopRoute();
 
@@ -69,6 +86,7 @@ describe('useRouteStore', () => {
       status: 'idle',
       destination: null,
       startingPoint: null,
+      walkingRoute: null,
     });
   });
 });
