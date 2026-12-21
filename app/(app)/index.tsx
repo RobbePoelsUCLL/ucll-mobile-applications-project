@@ -16,6 +16,7 @@ import {
   getWalkingRoute,
 } from '../../src/services';
 import { selectRandomLocation } from '../../src/domain/locationSelection';
+import { generateRouteCheckpoints } from '../../src/domain/routeCheckpoints';
 import type { Location as LocationType, Theme } from '../../src/types';
 import { useRouteStore } from '../../src/state/useRouteStore';
 import { CartoMap } from '../../src/components/route/CartoMap';
@@ -225,7 +226,8 @@ export default function HomeScreen() {
         },
         controller.signal,
       );
-      startRoute(route);
+      const checkpoints = generateRouteCheckpoints(route.coordinates);
+      startRoute(route, checkpoints);
     } catch (routeRequestError) {
       if (!controller.signal.aborted) {
         routePreparationFailed();
