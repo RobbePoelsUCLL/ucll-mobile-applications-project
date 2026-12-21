@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 import { useAuthStore } from '../../src/state/useAuthStore';
 import { Screen } from '../../src/components/primitives/Screen';
@@ -13,6 +13,7 @@ import {
   getLocationsWithThemes,
   getThemes,
   getVisitedLocationIds,
+  getWalkingRoute,
 } from '../../src/services';
 import { selectRandomLocation } from '../../src/domain/locationSelection';
 import type { Location as LocationType, Theme } from '../../src/types';
@@ -27,8 +28,12 @@ export default function HomeScreen() {
   const routeStatus = useRouteStore((state) => state.status);
   const prepareRoute = useRouteStore((state) => state.prepareRoute);
   const startRoute = useRouteStore((state) => state.startRoute);
+  const beginRoutePreparation = useRouteStore((state) => state.beginRoutePreparation);
+  const routePreparationFailed = useRouteStore((state) => state.routePreparationFailed);
   const stopRoute = useRouteStore((state) => state.stopRoute);
   const startingPoint = useRouteStore((state) => state.startingPoint);
+  const selectedDestination = useRouteStore((state) => state.destination);
+  const walkingRoute = useRouteStore((state) => state.walkingRoute);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [locations, setLocations] = useState<LocationType[]>([]);
   const [visitedLocationIds, setVisitedLocationIds] = useState<number[]>([]);
@@ -39,9 +44,11 @@ export default function HomeScreen() {
   const [isLocationLoading, setIsLocationLoading] = useState(true);
   const [isSelecting, setIsSelecting] = useState(false);
   const [error, setError] = useState('');
+  const [routeError, setRouteError] = useState('');
   const [mapError, setMapError] = useState('');
   const [locationWatchError, setLocationWatchError] = useState('');
   const [noMatches, setNoMatches] = useState(false);
+  const routeRequestController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -93,6 +100,7 @@ export default function HomeScreen() {
 
     return () => {
       isMounted = false;
+      routeRequestController.current?.abort();
     };
   }, []);
 
@@ -194,9 +202,55 @@ export default function HomeScreen() {
       latitude: currentLocation.coords.latitude,
       longitude: currentLocation.coords.longitude,
     });
+    setRouteError('');
+  }
+
+  async function handleStartRoute() {
+    if (selectedDestination === null || startingPoint === null) {
+      setRouteError('The selected location is no longer available. Please choose another one.');
+      return;
+    }
+
+    setRouteError('');
+    beginRoutePreparation();
+    const controller = new AbortController();
+    routeRequestController.current = controller;
+
+    try {
+      const route = await getWalkingRoute(
+        startingPoint,
+        {
+          latitude: selectedDestination.latitude ?? Number.NaN,
+          longitude: selectedDestination.longitude ?? Number.NaN,
+        },
+        controller.signal,
+      );
+      startRoute(route);
+    } catch (routeRequestError) {
+      if (!controller.signal.aborted) {
+        routePreparationFailed();
+        setRouteError(
+          routeRequestError instanceof Error
+            ? routeRequestError.message
+            : 'Could not generate a walking route. Please try again.',
+        );
+      }
+    } finally {
+      if (routeRequestController.current === controller) {
+        routeRequestController.current = null;
+      }
+    }
+  }
+
+  function handleCancelRoute() {
+    routeRequestController.current?.abort();
+    routeRequestController.current = null;
+    setRouteError('');
+    stopRoute();
   }
 
   async function handleLogout() {
+    routeRequestController.current?.abort();
     stopRoute();
     await logout();
   }
@@ -229,7 +283,8 @@ export default function HomeScreen() {
             <Stack gap="md">
               <Text size="lg" weight="bold">Your surprise route has started</Text>
               <Text size="sm">
-                This map preview shows your location only. The destination remains hidden.
+                Walking route generated: {((walkingRoute?.distanceMeters ?? 0) / 1000).toFixed(1)} km.
+                The map shows your location only; the destination remains hidden.
               </Text>
               {!isCartoBasemapConfigured && (
                 <Text color="red" testID="carto-key-warning">
@@ -258,20 +313,39 @@ export default function HomeScreen() {
               />
             </Stack>
           )
+        ) : routeStatus === 'preparing' ? (
+          <EmptyState
+            title="Preparing your walking route"
+            description="Finding a walkable path. Your destination stays hidden."
+            action={
+              <Stack gap="sm">
+                <Spinner />
+                <StyledButton
+                  label="Cancel"
+                  onPress={handleCancelRoute}
+                  variant="secondary"
+                  testID="cancel-route-preparation"
+                />
+              </Stack>
+            }
+          />
         ) : routeStatus === 'ready' ? (
           <EmptyState
             title="Your surprise is ready"
             description="Start the route when you are ready. The destination will stay hidden."
             action={
               <Stack gap="sm">
+                {routeError !== '' && (
+                  <Text color="red" testID="route-error">{routeError}</Text>
+                )}
                 <StyledButton
                   label="Start route"
-                  onPress={startRoute}
+                  onPress={handleStartRoute}
                   testID="start-route"
                 />
                 <StyledButton
                   label="Cancel"
-                  onPress={stopRoute}
+                  onPress={handleCancelRoute}
                   variant="secondary"
                   testID="cancel-route"
                 />
