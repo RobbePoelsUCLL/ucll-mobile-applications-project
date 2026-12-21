@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Location } from '../types';
+import type { Location, RouteCheckpoint } from '../types';
 import { useRouteStore } from './useRouteStore';
 
 const destination: Location = {
@@ -17,6 +17,9 @@ const walkingRoute = {
   distanceMeters: 10000,
   durationMilliseconds: 7200000,
 };
+const checkpoints: RouteCheckpoint[] = [
+  { coordinate: startingPoint, distanceFromStartMeters: 300 },
+];
 
 describe('useRouteStore', () => {
   beforeEach(() => {
@@ -45,19 +48,20 @@ describe('useRouteStore', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
     useRouteStore.getState().beginRoutePreparation();
 
-    useRouteStore.getState().startRoute(walkingRoute);
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
 
     expect(useRouteStore.getState()).toMatchObject({
       status: 'active',
       destination,
       startingPoint,
       walkingRoute,
+      checkpoints,
     });
   });
 
   it('does not start a route when no destination has been prepared', () => {
     useRouteStore.getState().beginRoutePreparation();
-    useRouteStore.getState().startRoute(walkingRoute);
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
 
     expect(useRouteStore.getState().status).toBe('idle');
   });
@@ -78,7 +82,7 @@ describe('useRouteStore', () => {
   it('stops the route and clears its destination without recording a visit', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
     useRouteStore.getState().beginRoutePreparation();
-    useRouteStore.getState().startRoute(walkingRoute);
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
 
     useRouteStore.getState().stopRoute();
 
@@ -87,6 +91,7 @@ describe('useRouteStore', () => {
       destination: null,
       startingPoint: null,
       walkingRoute: null,
+      checkpoints: [],
     });
   });
 });
