@@ -19,6 +19,7 @@ const walkingRoute = {
 };
 const checkpoints: RouteCheckpoint[] = [
   { coordinate: startingPoint, distanceFromStartMeters: 300 },
+  { coordinate: { latitude: 50.81, longitude: 4.31 }, distanceFromStartMeters: 600 },
 ];
 
 describe('useRouteStore', () => {
@@ -56,6 +57,7 @@ describe('useRouteStore', () => {
       startingPoint,
       walkingRoute,
       checkpoints,
+      currentCheckpointIndex: 0,
     });
   });
 
