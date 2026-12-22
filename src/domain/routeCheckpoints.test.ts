@@ -44,6 +44,14 @@ describe('generateRouteCheckpoints', () => {
       expect(isWithinCheckpointRadius(start, nearby, 15)).toBe(false);
     });
 
+    it('rejects invalid radius or coordinates', () => {
+      expect(() => isWithinCheckpointRadius(start, end, -1)).toThrow(RangeError);
+      expect(() =>
+        isWithinCheckpointRadius(start, { latitude: 91, longitude: 4 }),
+      ).toThrow(RangeError);
+    });
+  });
+
   it('creates one destination checkpoint for a route shorter than the spacing', () => {
     const checkpoints = generateRouteCheckpoints([start, middle], DEFAULT_CHECKPOINT_SPACING_METERS);
 
