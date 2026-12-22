@@ -95,6 +95,21 @@ describe('useRouteStore', () => {
     });
   });
 
+  it('marks the route arrived after the final checkpoint', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+    useRouteStore.getState().advanceCheckpoint();
+
+    useRouteStore.getState().advanceCheckpoint();
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'arrived',
+      destination,
+      currentCheckpointIndex: 1,
+    });
+  });
+
   it('stops the route and clears its destination without recording a visit', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
     useRouteStore.getState().beginRoutePreparation();
