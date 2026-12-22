@@ -123,6 +123,7 @@ describe('useRouteStore', () => {
       startingPoint: null,
       walkingRoute: null,
       checkpoints: [],
+      currentCheckpointIndex: 0,
     });
   });
 });
