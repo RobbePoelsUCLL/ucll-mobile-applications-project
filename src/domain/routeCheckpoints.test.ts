@@ -3,6 +3,7 @@ import { calculateDistanceKm, type Coordinates } from './locationSelection';
 import {
   DEFAULT_CHECKPOINT_SPACING_METERS,
   generateRouteCheckpoints,
+  isWithinCheckpointRadius,
 } from './routeCheckpoints';
 
 const start: Coordinates = { latitude: 50.85, longitude: 4.35 };
@@ -26,6 +27,22 @@ describe('generateRouteCheckpoints', () => {
       checkpoint.distanceFromStartMeters > checkpoints[index - 1].distanceFromStartMeters,
     )).toBe(true);
   });
+
+  describe('isWithinCheckpointRadius', () => {
+    it('uses the default radius to distinguish nearby and distant positions', () => {
+      const nearby = {
+        latitude: start.latitude + 20 / 111_195,
+        longitude: start.longitude,
+      };
+      const outsideRadius = {
+        latitude: start.latitude + 30 / 111_195,
+        longitude: start.longitude,
+      };
+
+      expect(isWithinCheckpointRadius(start, nearby)).toBe(true);
+      expect(isWithinCheckpointRadius(start, outsideRadius)).toBe(false);
+      expect(isWithinCheckpointRadius(start, nearby, 15)).toBe(false);
+    });
 
   it('creates one destination checkpoint for a route shorter than the spacing', () => {
     const checkpoints = generateRouteCheckpoints([start, middle], DEFAULT_CHECKPOINT_SPACING_METERS);
