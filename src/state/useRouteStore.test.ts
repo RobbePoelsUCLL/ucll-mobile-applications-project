@@ -110,6 +110,14 @@ describe('useRouteStore', () => {
     });
   });
 
+  it('does not advance checkpoints outside an active route', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+
+    useRouteStore.getState().advanceCheckpoint();
+
+    expect(useRouteStore.getState().currentCheckpointIndex).toBe(0);
+  });
+
   it('stops the route and clears its destination without recording a visit', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
     useRouteStore.getState().beginRoutePreparation();
