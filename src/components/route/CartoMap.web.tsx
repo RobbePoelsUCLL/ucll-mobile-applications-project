@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../primitives/Text';
 import type { CartoMapProps } from './CartoMap.types';
 
-export function CartoMap({ center, currentPosition, onError }: CartoMapProps) {
+export function CartoMap({ center, currentPosition, checkpoint, onError }: CartoMapProps) {
   const [LeafletMap, setLeafletMap] = useState<ComponentType<CartoMapProps> | null>(null);
 
   useEffect(() => {
@@ -21,7 +21,14 @@ export function CartoMap({ center, currentPosition, onError }: CartoMapProps) {
   }, [onError]);
 
   if (LeafletMap !== null) {
-    return <LeafletMap center={center} currentPosition={currentPosition} onError={onError} />;
+    return (
+      <LeafletMap
+        center={center}
+        currentPosition={currentPosition}
+        checkpoint={checkpoint}
+        onError={onError}
+      />
+    );
   }
 
   return (

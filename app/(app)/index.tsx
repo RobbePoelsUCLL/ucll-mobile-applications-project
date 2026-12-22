@@ -15,7 +15,10 @@ import {
   getVisitedLocationIds,
   getWalkingRoute,
 } from '../../src/services';
-import { selectRandomLocation } from '../../src/domain/locationSelection';
+import {
+  calculateDistanceKm,
+  selectRandomLocation,
+} from '../../src/domain/locationSelection';
 import { generateRouteCheckpoints } from '../../src/domain/routeCheckpoints';
 import type { Location as LocationType, Theme } from '../../src/types';
 import { useRouteStore } from '../../src/state/useRouteStore';
@@ -35,6 +38,7 @@ export default function HomeScreen() {
   const startingPoint = useRouteStore((state) => state.startingPoint);
   const selectedDestination = useRouteStore((state) => state.destination);
   const walkingRoute = useRouteStore((state) => state.walkingRoute);
+  const currentCheckpoint = useRouteStore((state) => state.checkpoints[0] ?? null);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [locations, setLocations] = useState<LocationType[]>([]);
   const [visitedLocationIds, setVisitedLocationIds] = useState<number[]>([]);
@@ -50,6 +54,19 @@ export default function HomeScreen() {
   const [locationWatchError, setLocationWatchError] = useState('');
   const [noMatches, setNoMatches] = useState(false);
   const routeRequestController = useRef<AbortController | null>(null);
+  const currentPosition =
+    currentLocation === null
+      ? startingPoint
+      : {
+          latitude: currentLocation.coords.latitude,
+          longitude: currentLocation.coords.longitude,
+        };
+  const distanceToCheckpointMeters =
+    currentPosition !== null && currentCheckpoint !== null
+      ? Math.round(
+          calculateDistanceKm(currentPosition, currentCheckpoint.coordinate) * 1000,
+        )
+      : null;
 
   useEffect(() => {
     let isMounted = true;
@@ -268,9 +285,9 @@ export default function HomeScreen() {
         {isCatalogLoading ? (
           <Spinner />
         ) : routeStatus === 'active' ? (
-          startingPoint === null ? (
+          startingPoint === null || currentCheckpoint === null ? (
             <EmptyState
-              title="Route location unavailable"
+              title="Route guidance unavailable"
               description="Stop this route and choose a destination again."
               action={
                 <StyledButton
@@ -286,8 +303,12 @@ export default function HomeScreen() {
               <Text size="lg" weight="bold">Your surprise route has started</Text>
               <Text size="sm">
                 Walking route generated: {((walkingRoute?.distanceMeters ?? 0) / 1000).toFixed(1)} km.
-                The map shows your location only; the destination remains hidden.
+                Showing your location and the next checkpoint only.
               </Text>
+              <Text size="md" weight="medium" testID="checkpoint-distance">
+                Next checkpoint: {distanceToCheckpointMeters ?? '—'} m away
+              </Text>
+              <Text size="sm">Blue marker: you. Orange marker: next checkpoint.</Text>
               {!isCartoBasemapConfigured && (
                 <Text color="red" testID="carto-key-warning">
                   Add EXPO_PUBLIC_CARTO_API_KEY to your local environment to load CARTO map tiles.
@@ -297,14 +318,8 @@ export default function HomeScreen() {
               {locationWatchError !== '' && <Text>{locationWatchError}</Text>}
               <CartoMap
                 center={startingPoint}
-                currentPosition={
-                  currentLocation === null
-                    ? startingPoint
-                    : {
-                        latitude: currentLocation.coords.latitude,
-                        longitude: currentLocation.coords.longitude,
-                      }
-                }
+                currentPosition={currentPosition ?? startingPoint}
+                checkpoint={currentCheckpoint.coordinate}
                 onError={setMapError}
               />
               <StyledButton

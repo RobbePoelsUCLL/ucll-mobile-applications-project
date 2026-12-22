@@ -6,7 +6,11 @@ import { cartoAttribution, cartoRasterTileUrl } from '../../lib/cartoBasemap';
 import type { Coordinates } from '../../domain/locationSelection';
 import type { CartoMapProps } from './CartoMap.types';
 
-function createMapHtml(center: Coordinates, position: Coordinates): string {
+function createMapHtml(
+  center: Coordinates,
+  position: Coordinates,
+  checkpoint: Coordinates,
+): string {
   return `<!doctype html>
 <html>
   <head>
@@ -36,25 +40,37 @@ function createMapHtml(center: Coordinates, position: Coordinates): string {
         [${position.latitude}, ${position.longitude}],
         { radius: 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }
       ).addTo(map);
-      window.updateMapPosition = (latitude, longitude) => {
+      const checkpointMarker = L.circleMarker(
+        [${checkpoint.latitude}, ${checkpoint.longitude}],
+        { radius: 8, color: '#ffffff', weight: 3, fillColor: '#ea580c', fillOpacity: 1 }
+      ).addTo(map);
+      window.updateMapPosition = (latitude, longitude, checkpointLatitude, checkpointLongitude) => {
         marker.setLatLng([latitude, longitude]);
+        checkpointMarker.setLatLng([checkpointLatitude, checkpointLongitude]);
+        map.panTo([latitude, longitude], { animate: true, duration: 0.25 });
       };
     </script>
   </body>
 </html>`;
 }
 
-export function CartoMap({ center, currentPosition, onError }: CartoMapProps) {
+export function CartoMap({ center, currentPosition, checkpoint, onError }: CartoMapProps) {
   const webView = useRef<WebView>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [initialHtml] = useState(() => createMapHtml(center, currentPosition));
+  const [initialHtml] = useState(() => createMapHtml(center, currentPosition, checkpoint));
 
   useEffect(() => {
     if (!isLoaded) return;
     webView.current?.injectJavaScript(
-      `window.updateMapPosition(${currentPosition.latitude}, ${currentPosition.longitude}); true;`,
+      `window.updateMapPosition(${currentPosition.latitude}, ${currentPosition.longitude}, ${checkpoint.latitude}, ${checkpoint.longitude}); true;`,
     );
-  }, [currentPosition.latitude, currentPosition.longitude, isLoaded]);
+  }, [
+    checkpoint.latitude,
+    checkpoint.longitude,
+    currentPosition.latitude,
+    currentPosition.longitude,
+    isLoaded,
+  ]);
 
   function handleError(event: WebViewErrorEvent) {
     onError?.(`Map preview failed to load: ${event.nativeEvent.description}`);
