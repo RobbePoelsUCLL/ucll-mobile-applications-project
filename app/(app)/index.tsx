@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
+import * as Haptics from 'expo-haptics';
 import { useAuthStore } from '../../src/state/useAuthStore';
 import { Screen } from '../../src/components/primitives/Screen';
 import { Stack } from '../../src/components/primitives/Stack';
@@ -19,7 +20,11 @@ import {
   calculateDistanceKm,
   selectRandomLocation,
 } from '../../src/domain/locationSelection';
-import { generateRouteCheckpoints } from '../../src/domain/routeCheckpoints';
+import {
+  DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS,
+  generateRouteCheckpoints,
+  isWithinCheckpointRadius,
+} from '../../src/domain/routeCheckpoints';
 import type { Location as LocationType, Theme } from '../../src/types';
 import { useRouteStore } from '../../src/state/useRouteStore';
 import { CartoMap } from '../../src/components/route/CartoMap';
@@ -38,7 +43,10 @@ export default function HomeScreen() {
   const startingPoint = useRouteStore((state) => state.startingPoint);
   const selectedDestination = useRouteStore((state) => state.destination);
   const walkingRoute = useRouteStore((state) => state.walkingRoute);
-  const currentCheckpoint = useRouteStore((state) => state.checkpoints[0] ?? null);
+  const currentCheckpoint = useRouteStore((state) =>
+    state.checkpoints[state.currentCheckpointIndex] ?? null,
+  );
+  const advanceCheckpoint = useRouteStore((state) => state.advanceCheckpoint);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [locations, setLocations] = useState<LocationType[]>([]);
   const [visitedLocationIds, setVisitedLocationIds] = useState<number[]>([]);
@@ -52,6 +60,7 @@ export default function HomeScreen() {
   const [routeError, setRouteError] = useState('');
   const [mapError, setMapError] = useState('');
   const [locationWatchError, setLocationWatchError] = useState('');
+  const [hapticError, setHapticError] = useState('');
   const [noMatches, setNoMatches] = useState(false);
   const routeRequestController = useRef<AbortController | null>(null);
   const currentPosition =
@@ -138,6 +147,28 @@ export default function HomeScreen() {
         if (isMounted) {
           setCurrentLocation(position);
           setLocationWatchError('');
+
+          const routeState = useRouteStore.getState();
+          const checkpoint =
+            routeState.checkpoints[routeState.currentCheckpointIndex];
+          const positionCoordinates = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          };
+          if (
+            routeState.status === 'active' &&
+            checkpoint !== undefined &&
+          Number.isFinite(positionCoordinates.latitude) &&
+          Number.isFinite(positionCoordinates.longitude) &&
+            isWithinCheckpointRadius(
+            positionCoordinates,
+              checkpoint.coordinate,
+            )
+          ) {
+            advanceCheckpoint();
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+              .catch(() => setHapticError('Checkpoint reached, but vibration feedback was unavailable.'));
+          }
         }
       },
     )
@@ -158,7 +189,7 @@ export default function HomeScreen() {
       isMounted = false;
       subscription?.remove();
     };
-  }, [routeStatus]);
+  }, [advanceCheckpoint, routeStatus]);
 
   function toggleTheme(themeId: number) {
     setSelectedThemeIds((current) =>
@@ -284,6 +315,18 @@ export default function HomeScreen() {
 
         {isCatalogLoading ? (
           <Spinner />
+        ) : routeStatus === 'arrived' ? (
+          <EmptyState
+            title={selectedDestination?.name ?? 'You have arrived'}
+            description={selectedDestination?.description ?? undefined}
+            action={
+              <StyledButton
+                label="Finish"
+                onPress={stopRoute}
+                testID="finish-route"
+              />
+            }
+          />
         ) : routeStatus === 'active' ? (
           startingPoint === null || currentCheckpoint === null ? (
             <EmptyState
@@ -307,6 +350,7 @@ export default function HomeScreen() {
               </Text>
               <Text size="md" weight="medium" testID="checkpoint-distance">
                 Next checkpoint: {distanceToCheckpointMeters ?? '—'} m away
+                {' '}(arrive within {DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS} m)
               </Text>
               <Text size="sm">Blue marker: you. Orange marker: next checkpoint.</Text>
               {!isCartoBasemapConfigured && (
@@ -316,6 +360,7 @@ export default function HomeScreen() {
               )}
               {mapError !== '' && <Text color="red">{mapError}</Text>}
               {locationWatchError !== '' && <Text>{locationWatchError}</Text>}
+              {hapticError !== '' && <Text>{hapticError}</Text>}
               <CartoMap
                 center={startingPoint}
                 currentPosition={currentPosition ?? startingPoint}

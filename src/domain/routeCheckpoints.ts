@@ -3,6 +3,7 @@ import { calculateDistanceKm } from './locationSelection';
 import type { RouteCheckpoint } from '../types';
 
 export const DEFAULT_CHECKPOINT_SPACING_METERS = 300;
+export const DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS = 25;
 
 function isValidCoordinates(coordinate: Coordinates): boolean {
   return (
@@ -17,6 +18,22 @@ function isValidCoordinates(coordinate: Coordinates): boolean {
 
 function distanceMeters(from: Coordinates, to: Coordinates): number {
   return calculateDistanceKm(from, to) * 1000;
+}
+
+export function isWithinCheckpointRadius(
+  currentPosition: Coordinates,
+  checkpoint: Coordinates,
+  radiusMeters = DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS,
+): boolean {
+  if (!Number.isFinite(radiusMeters) || radiusMeters < 0) {
+    throw new RangeError('Checkpoint arrival radius must be a non-negative number.');
+  }
+
+  if (!isValidCoordinates(currentPosition) || !isValidCoordinates(checkpoint)) {
+    throw new RangeError('Checkpoint and current position must be valid coordinates.');
+  }
+
+  return distanceMeters(currentPosition, checkpoint) <= radiusMeters;
 }
 
 function interpolate(from: Coordinates, to: Coordinates, fraction: number): Coordinates {
