@@ -14,6 +14,7 @@ import {
   getLocationsWithThemes,
   getThemes,
   getVisitedLocationIds,
+  saveVisit,
   getWalkingRoute,
 } from '../../src/services';
 import {
@@ -47,6 +48,12 @@ export default function HomeScreen() {
     state.checkpoints[state.currentCheckpointIndex] ?? null,
   );
   const advanceCheckpoint = useRouteStore((state) => state.advanceCheckpoint);
+  const visitSaveStatus = useRouteStore((state) => state.visitSaveStatus);
+  const visitSaveError = useRouteStore((state) => state.visitSaveError);
+  const beginVisitSave = useRouteStore((state) => state.beginVisitSave);
+  const completeVisitSave = useRouteStore((state) => state.completeVisitSave);
+  const failVisitSave = useRouteStore((state) => state.failVisitSave);
+  const retryVisitSave = useRouteStore((state) => state.retryVisitSave);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [locations, setLocations] = useState<LocationType[]>([]);
   const [visitedLocationIds, setVisitedLocationIds] = useState<number[]>([]);
@@ -191,6 +198,30 @@ export default function HomeScreen() {
     };
   }, [advanceCheckpoint, routeStatus]);
 
+  useEffect(() => {
+    if (
+      routeStatus !== 'arrived' ||
+      selectedDestination === null ||
+      !beginVisitSave()
+    ) {
+      return;
+    }
+
+    void saveVisit(selectedDestination.id)
+      .then(completeVisitSave)
+      .catch((visitError: unknown) => {
+        failVisitSave(
+          visitError instanceof Error ? visitError.message : 'Could not save this visit.',
+        );
+      });
+  }, [
+    beginVisitSave,
+    completeVisitSave,
+    failVisitSave,
+    routeStatus,
+    selectedDestination,
+  ]);
+
   function toggleTheme(themeId: number) {
     setSelectedThemeIds((current) =>
       current.includes(themeId)
@@ -305,6 +336,17 @@ export default function HomeScreen() {
     await logout();
   }
 
+  function handleFinishRoute() {
+    if (visitSaveStatus !== 'saved' || selectedDestination === null) return;
+
+    setVisitedLocationIds((current) =>
+      current.includes(selectedDestination.id)
+        ? current
+        : [...current, selectedDestination.id],
+    );
+    stopRoute();
+  }
+
   return (
     <Screen padding="lg">
       <Stack gap="lg">
@@ -320,11 +362,36 @@ export default function HomeScreen() {
             title={selectedDestination?.name ?? 'You have arrived'}
             description={selectedDestination?.description ?? undefined}
             action={
-              <StyledButton
-                label="Finish"
-                onPress={stopRoute}
-                testID="finish-route"
-              />
+              <Stack gap="sm">
+                {visitSaveStatus === 'saving' && (
+                  <>
+                    <Text testID="visit-saving">Saving your visit...</Text>
+                    <Spinner />
+                  </>
+                )}
+                {visitSaveStatus === 'error' && (
+                  <>
+                    <Text color="red" testID="visit-save-error">
+                      {visitSaveError ?? 'Could not save this visit.'}
+                    </Text>
+                    <StyledButton
+                      label="Retry saving visit"
+                      onPress={retryVisitSave}
+                      testID="retry-save-visit"
+                    />
+                  </>
+                )}
+                {visitSaveStatus === 'saved' && (
+                  <>
+                    <Text testID="visit-saved">Added to your visited locations.</Text>
+                    <StyledButton
+                      label="Finish"
+                      onPress={handleFinishRoute}
+                      testID="finish-route"
+                    />
+                  </>
+                )}
+              </Stack>
             }
           />
         ) : routeStatus === 'active' ? (
