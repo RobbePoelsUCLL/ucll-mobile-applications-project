@@ -152,16 +152,16 @@ export default function HomeScreen() {
           const checkpoint =
             routeState.checkpoints[routeState.currentCheckpointIndex];
           const positionCoordinates = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
           };
           if (
             routeState.status === 'active' &&
             checkpoint !== undefined &&
-          Number.isFinite(positionCoordinates.latitude) &&
-          Number.isFinite(positionCoordinates.longitude) &&
+            Number.isFinite(positionCoordinates.latitude) &&
+            Number.isFinite(positionCoordinates.longitude) &&
             isWithinCheckpointRadius(
-            positionCoordinates,
+              positionCoordinates,
               checkpoint.coordinate,
             )
           ) {
