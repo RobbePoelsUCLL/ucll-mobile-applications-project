@@ -20,4 +20,4 @@ The app requests a hidden walking route from GraphHopper when **Start route** is
 EXPO_PUBLIC_GRAPHHOPPER_API_KEY = <graphhopper-api-key>
 ```
 
-The API key is bundled into client apps and can be extracted. Use a restricted key if GraphHopper supports the restrictions needed for your apps; for production, proxy requests through a trusted backend. The generated route and destination are held in memory and are not drawn on the map yet.
+The API key is bundled into client apps and can be extracted. Use a restricted key if GraphHopper supports the restrictions needed for your apps; for production, proxy requests through a trusted backend. The full generated route and destination remain hidden; the map reveals checkpoints one at a time. On arrival, the app saves the visit to the authenticated user's visit history; writes are idempotent for the `(user_id, location_id)` unique constraint.
