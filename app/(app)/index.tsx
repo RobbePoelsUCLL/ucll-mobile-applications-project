@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useAuthStore } from '../../src/state/useAuthStore';
@@ -143,54 +144,84 @@ export default function HomeScreen() {
 
     let isMounted = true;
     let subscription: Location.LocationSubscription | null = null;
+    const handlePosition = (position: Location.LocationObject) => {
+      if (!isMounted) return;
 
-    void Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.Balanced,
-        distanceInterval: 5,
-        timeInterval: 5000,
-      },
-      (position) => {
-        if (isMounted) {
-          setCurrentLocation(position);
-          setLocationWatchError('');
+      setCurrentLocation(position);
+      setLocationWatchError('');
 
-          const routeState = useRouteStore.getState();
-          const checkpoint =
-            routeState.checkpoints[routeState.currentCheckpointIndex];
-          const positionCoordinates = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          };
-          if (
-            routeState.status === 'active' &&
-            checkpoint !== undefined &&
-            Number.isFinite(positionCoordinates.latitude) &&
-            Number.isFinite(positionCoordinates.longitude) &&
-            isWithinCheckpointRadius(
-              positionCoordinates,
-              checkpoint.coordinate,
-            )
-          ) {
-            advanceCheckpoint();
-            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-              .catch(() => setHapticError('Checkpoint reached, but vibration feedback was unavailable.'));
+      const routeState = useRouteStore.getState();
+      const checkpoint =
+        routeState.checkpoints[routeState.currentCheckpointIndex];
+      const positionCoordinates = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      };
+      if (
+        routeState.status === 'active' &&
+        checkpoint !== undefined &&
+        Number.isFinite(positionCoordinates.latitude) &&
+        Number.isFinite(positionCoordinates.longitude) &&
+        isWithinCheckpointRadius(positionCoordinates, checkpoint.coordinate)
+      ) {
+        advanceCheckpoint();
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          .catch(() => setHapticError('Checkpoint reached, but vibration feedback was unavailable.'));
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (!navigator.geolocation) {
+        setLocationWatchError('Live location updates are unavailable. The map shows your last known position.');
+      } else {
+        const watchId = navigator.geolocation.watchPosition(
+          (position) =>
+            handlePosition({
+              coords: {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                altitude: position.coords.altitude,
+                accuracy: position.coords.accuracy,
+                altitudeAccuracy: position.coords.altitudeAccuracy,
+                heading: position.coords.heading,
+                speed: position.coords.speed,
+              },
+              timestamp: position.timestamp,
+            }),
+          () => {
+            if (isMounted) {
+              setLocationWatchError('Live location updates are unavailable. The map shows your last known position.');
+            }
+          },
+          { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 },
+        );
+        return () => {
+          isMounted = false;
+          navigator.geolocation.clearWatch(watchId);
+        };
+      }
+    } else {
+      void Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.Balanced,
+          distanceInterval: 5,
+          timeInterval: 5000,
+        },
+        handlePosition,
+      )
+        .then((locationSubscription) => {
+          if (isMounted) {
+            subscription = locationSubscription;
+          } else {
+            locationSubscription.remove();
           }
-        }
-      },
-    )
-      .then((locationSubscription) => {
-        if (isMounted) {
-          subscription = locationSubscription;
-        } else {
-          locationSubscription.remove();
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setLocationWatchError('Live location updates are unavailable. The map shows your last known position.');
-        }
-      });
+        })
+        .catch(() => {
+          if (isMounted) {
+            setLocationWatchError('Live location updates are unavailable. The map shows your last known position.');
+          }
+        });
+    }
 
     return () => {
       isMounted = false;
