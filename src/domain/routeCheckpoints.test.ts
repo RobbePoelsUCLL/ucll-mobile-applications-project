@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calculateDistanceKm, type Coordinates } from './locationSelection';
 import {
   DEFAULT_CHECKPOINT_SPACING_METERS,
+  distanceToRouteMeters,
   generateRouteCheckpoints,
   isWithinCheckpointRadius,
 } from './routeCheckpoints';
@@ -49,6 +50,23 @@ describe('generateRouteCheckpoints', () => {
       expect(() =>
         isWithinCheckpointRadius(start, { latitude: 91, longitude: 4 }),
       ).toThrow(RangeError);
+    });
+  });
+
+  describe('distanceToRouteMeters', () => {
+    it('measures distance to the nearest point along route segments', () => {
+      const route = [start, end];
+      const onRoute = { latitude: 50.851, longitude: 4.351 };
+      const offRoute = { latitude: 50.851, longitude: 4.353 };
+
+      expect(distanceToRouteMeters(onRoute, route)).toBeLessThan(1);
+      expect(distanceToRouteMeters(offRoute, route)).toBeGreaterThan(100);
+    });
+
+    it('rejects invalid positions and routes', () => {
+      expect(() => distanceToRouteMeters({ latitude: 95, longitude: 4 }, [start, end]))
+        .toThrow(RangeError);
+      expect(() => distanceToRouteMeters(start, [start])).toThrow(RangeError);
     });
   });
 
