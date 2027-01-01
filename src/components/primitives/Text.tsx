@@ -2,7 +2,7 @@ import { Text as RNText, StyleSheet } from 'react-native';
 
 interface TextProps {
   children: React.ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   weight?: 'normal' | 'medium' | 'bold';
   color?: string;
   align?: 'left' | 'center' | 'right';
@@ -44,6 +44,7 @@ const styles = StyleSheet.create({
   md: { fontSize: 14, lineHeight: 20 },
   lg: { fontSize: 16, lineHeight: 24 },
   xl: { fontSize: 20, lineHeight: 28 },
+  '2xl': { fontSize: 28, lineHeight: 36 },
   normal: { fontWeight: '400' },
   medium: { fontWeight: '500' },
   bold: { fontWeight: '700' },
