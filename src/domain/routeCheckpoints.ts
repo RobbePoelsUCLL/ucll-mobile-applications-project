@@ -4,6 +4,8 @@ import type { RouteCheckpoint } from '../types';
 
 export const DEFAULT_CHECKPOINT_SPACING_METERS = 300;
 export const DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS = 25;
+export const DEFAULT_OFF_ROUTE_THRESHOLD_METERS = 75;
+const EARTH_RADIUS_METERS = 6_371_000;
 
 function isValidCoordinates(coordinate: Coordinates): boolean {
   return (
@@ -18,6 +20,55 @@ function isValidCoordinates(coordinate: Coordinates): boolean {
 
 function distanceMeters(from: Coordinates, to: Coordinates): number {
   return calculateDistanceKm(from, to) * 1000;
+}
+
+export function distanceToRouteMeters(
+  position: Coordinates,
+  routeCoordinates: readonly Coordinates[],
+): number {
+  if (
+    !isValidCoordinates(position) ||
+    routeCoordinates.length < 2 ||
+    !routeCoordinates.every(isValidCoordinates)
+  ) {
+    throw new RangeError('A position and route with at least two valid coordinates are required.');
+  }
+
+  const radiansPerDegree = Math.PI / 180;
+  const metersPerDegreeLatitude = EARTH_RADIUS_METERS * radiansPerDegree;
+  const metersPerDegreeLongitude =
+    metersPerDegreeLatitude * Math.cos(position.latitude * radiansPerDegree);
+  let closestDistanceSquared = Number.POSITIVE_INFINITY;
+
+  for (let index = 1; index < routeCoordinates.length; index += 1) {
+    const segmentStart = routeCoordinates[index - 1];
+    const segmentEnd = routeCoordinates[index];
+    const startX = (segmentStart.longitude - position.longitude) * metersPerDegreeLongitude;
+    const startY = (segmentStart.latitude - position.latitude) * metersPerDegreeLatitude;
+    const endX = (segmentEnd.longitude - position.longitude) * metersPerDegreeLongitude;
+    const endY = (segmentEnd.latitude - position.latitude) * metersPerDegreeLatitude;
+    const segmentX = endX - startX;
+    const segmentY = endY - startY;
+    const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+    const projection =
+      segmentLengthSquared === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(
+              1,
+              -(startX * segmentX + startY * segmentY) / segmentLengthSquared,
+            ),
+          );
+    const closestX = startX + projection * segmentX;
+    const closestY = startY + projection * segmentY;
+    closestDistanceSquared = Math.min(
+      closestDistanceSquared,
+      closestX * closestX + closestY * closestY,
+    );
+  }
+
+  return Math.sqrt(closestDistanceSquared);
 }
 
 export function isWithinCheckpointRadius(

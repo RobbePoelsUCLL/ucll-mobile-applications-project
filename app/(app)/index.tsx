@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
@@ -21,9 +21,12 @@ import {
 import {
   calculateDistanceKm,
   selectRandomLocation,
+  type Coordinates,
 } from '../../src/domain/locationSelection';
 import {
   DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS,
+  DEFAULT_OFF_ROUTE_THRESHOLD_METERS,
+  distanceToRouteMeters,
   generateRouteCheckpoints,
   isWithinCheckpointRadius,
 } from '../../src/domain/routeCheckpoints';
@@ -33,6 +36,8 @@ import { CartoMap } from '../../src/components/route/CartoMap';
 import { isCartoBasemapConfigured } from '../../src/lib/cartoBasemap';
 
 const RADIUS_OPTIONS = [1, 3, 5, 10, 25];
+const MAX_OFF_ROUTE_LOCATION_ACCURACY_METERS = 50;
+const REQUIRED_OFF_ROUTE_READINGS = 3;
 
 export default function HomeScreen() {
   const { user, logout } = useAuthStore();
@@ -41,6 +46,10 @@ export default function HomeScreen() {
   const startRoute = useRouteStore((state) => state.startRoute);
   const beginRoutePreparation = useRouteStore((state) => state.beginRoutePreparation);
   const routePreparationFailed = useRouteStore((state) => state.routePreparationFailed);
+  const beginReroute = useRouteStore((state) => state.beginReroute);
+  const completeReroute = useRouteStore((state) => state.completeReroute);
+  const failReroute = useRouteStore((state) => state.failReroute);
+  const isRerouting = useRouteStore((state) => state.isRerouting);
   const stopRoute = useRouteStore((state) => state.stopRoute);
   const startingPoint = useRouteStore((state) => state.startingPoint);
   const selectedDestination = useRouteStore((state) => state.destination);
@@ -71,6 +80,8 @@ export default function HomeScreen() {
   const [hapticError, setHapticError] = useState('');
   const [noMatches, setNoMatches] = useState(false);
   const routeRequestController = useRef<AbortController | null>(null);
+  const offRouteReadings = useRef(0);
+  const automaticRerouteAttempted = useRef(false);
   const currentPosition =
     currentLocation === null
       ? startingPoint
@@ -84,6 +95,52 @@ export default function HomeScreen() {
           calculateDistanceKm(currentPosition, currentCheckpoint.coordinate) * 1000,
         )
       : null;
+
+  const rerouteFrom = useCallback(async (position: Coordinates) => {
+    if (
+      selectedDestination === null ||
+      selectedDestination.latitude === null ||
+      selectedDestination.longitude === null
+    ) {
+      setRouteError('The hidden destination is unavailable. Stop this route and choose another one.');
+      return;
+    }
+
+    if (!beginReroute()) return;
+
+    setRouteError('');
+    routeRequestController.current?.abort();
+    const controller = new AbortController();
+    routeRequestController.current = controller;
+
+    try {
+      const route = await getWalkingRoute(
+        position,
+        {
+          latitude: selectedDestination.latitude,
+          longitude: selectedDestination.longitude,
+        },
+        controller.signal,
+      );
+      const checkpoints = generateRouteCheckpoints(route.coordinates);
+      completeReroute(route, checkpoints);
+      offRouteReadings.current = 0;
+      automaticRerouteAttempted.current = false;
+    } catch (routeRequestError) {
+      if (!controller.signal.aborted) {
+        failReroute();
+        setRouteError(
+          routeRequestError instanceof Error
+            ? routeRequestError.message
+            : 'Could not find another walking route. You can try again.',
+        );
+      }
+    } finally {
+      if (routeRequestController.current === controller) {
+        routeRequestController.current = null;
+      }
+    }
+  }, [beginReroute, completeReroute, failReroute, selectedDestination]);
 
   useEffect(() => {
     let isMounted = true;
@@ -168,6 +225,36 @@ export default function HomeScreen() {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
           .catch(() => setHapticError('Checkpoint reached, but vibration feedback was unavailable.'));
       }
+
+      const accuracy = position.coords.accuracy;
+      if (
+        routeState.status === 'active' &&
+        !routeState.isRerouting &&
+        routeState.walkingRoute !== null &&
+        accuracy !== null &&
+        Number.isFinite(accuracy) &&
+        accuracy <= MAX_OFF_ROUTE_LOCATION_ACCURACY_METERS
+      ) {
+        const distanceFromRoute = distanceToRouteMeters(
+          positionCoordinates,
+          routeState.walkingRoute.coordinates,
+        );
+        if (distanceFromRoute > DEFAULT_OFF_ROUTE_THRESHOLD_METERS) {
+          offRouteReadings.current += 1;
+          if (
+            offRouteReadings.current >= REQUIRED_OFF_ROUTE_READINGS &&
+            !automaticRerouteAttempted.current
+          ) {
+            automaticRerouteAttempted.current = true;
+            void rerouteFrom(positionCoordinates);
+          }
+        } else {
+          offRouteReadings.current = 0;
+          automaticRerouteAttempted.current = false;
+        }
+      } else if (routeState.status === 'active') {
+        offRouteReadings.current = 0;
+      }
     };
 
     if (Platform.OS === 'web') {
@@ -227,7 +314,7 @@ export default function HomeScreen() {
       isMounted = false;
       subscription?.remove();
     };
-  }, [advanceCheckpoint, routeStatus]);
+  }, [advanceCheckpoint, rerouteFrom, routeStatus]);
 
   useEffect(() => {
     if (
@@ -323,6 +410,8 @@ export default function HomeScreen() {
     }
 
     setRouteError('');
+    offRouteReadings.current = 0;
+    automaticRerouteAttempted.current = false;
     beginRoutePreparation();
     const controller = new AbortController();
     routeRequestController.current = controller;
@@ -359,6 +448,18 @@ export default function HomeScreen() {
     routeRequestController.current = null;
     setRouteError('');
     stopRoute();
+  }
+
+  function handleManualReroute() {
+    if (currentLocation === null) {
+      setRouteError('Your current location is unavailable. Try again when location updates resume.');
+      return;
+    }
+
+    void rerouteFrom({
+      latitude: currentLocation.coords.latitude,
+      longitude: currentLocation.coords.longitude,
+    });
   }
 
   async function handleLogout() {
@@ -433,7 +534,7 @@ export default function HomeScreen() {
               action={
                 <StyledButton
                   label="Stop route"
-                  onPress={stopRoute}
+                  onPress={handleCancelRoute}
                   variant="secondary"
                   testID="stop-route"
                 />
@@ -459,6 +560,14 @@ export default function HomeScreen() {
               {mapError !== '' && <Text color="red">{mapError}</Text>}
               {locationWatchError !== '' && <Text>{locationWatchError}</Text>}
               {hapticError !== '' && <Text>{hapticError}</Text>}
+              {routeError !== '' && (
+                <Text color="red" testID="reroute-error">{routeError}</Text>
+              )}
+              {isRerouting && (
+                <Text testID="rerouting">
+                  Finding another walking route. Your destination stays hidden.
+                </Text>
+              )}
               <CartoMap
                 center={startingPoint}
                 currentPosition={currentPosition ?? startingPoint}
@@ -466,8 +575,14 @@ export default function HomeScreen() {
                 onError={setMapError}
               />
               <StyledButton
+                label="Can't reach this checkpoint? Reroute"
+                onPress={handleManualReroute}
+                isLoading={isRerouting}
+                testID="reroute-route"
+              />
+              <StyledButton
                 label="Stop route"
-                onPress={stopRoute}
+                onPress={handleCancelRoute}
                 variant="secondary"
                 testID="stop-route"
               />

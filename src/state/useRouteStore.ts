@@ -15,9 +15,13 @@ interface RouteState {
   currentCheckpointIndex: number;
   visitSaveStatus: VisitSaveStatus;
   visitSaveError: string | null;
+  isRerouting: boolean;
   prepareRoute: (destination: Location, startingPoint: Coordinates) => void;
   beginRoutePreparation: () => void;
   startRoute: (walkingRoute: WalkingRoute, checkpoints: RouteCheckpoint[]) => void;
+  beginReroute: () => boolean;
+  completeReroute: (walkingRoute: WalkingRoute, checkpoints: RouteCheckpoint[]) => void;
+  failReroute: () => void;
   advanceCheckpoint: () => void;
   beginVisitSave: () => boolean;
   completeVisitSave: () => void;
@@ -36,6 +40,7 @@ export const useRouteStore = create<RouteState>((set) => ({
   currentCheckpointIndex: 0,
   visitSaveStatus: 'idle',
   visitSaveError: null,
+  isRerouting: false,
   prepareRoute: (destination, startingPoint) =>
     set({
       status: 'ready',
@@ -46,13 +51,46 @@ export const useRouteStore = create<RouteState>((set) => ({
       currentCheckpointIndex: 0,
       visitSaveStatus: 'idle',
       visitSaveError: null,
+      isRerouting: false,
     }),
   beginRoutePreparation: () =>
     set((state) => (state.status === 'ready' ? { status: 'preparing' } : state)),
   startRoute: (walkingRoute, checkpoints) =>
     set((state) =>
       state.status === 'preparing'
-        ? { status: 'active', walkingRoute, checkpoints, currentCheckpointIndex: 0 }
+        ? {
+            status: 'active',
+            walkingRoute,
+            checkpoints,
+            currentCheckpointIndex: 0,
+            isRerouting: false,
+          }
+        : state,
+    ),
+  beginReroute: () => {
+    let started = false;
+    set((state) => {
+      if (state.status !== 'active' || state.isRerouting) return state;
+      started = true;
+      return { isRerouting: true };
+    });
+    return started;
+  },
+  completeReroute: (walkingRoute, checkpoints) =>
+    set((state) =>
+      state.status === 'active' && state.isRerouting
+        ? {
+            walkingRoute,
+            checkpoints,
+            currentCheckpointIndex: 0,
+            isRerouting: false,
+          }
+        : state,
+    ),
+  failReroute: () =>
+    set((state) =>
+      state.status === 'active' && state.isRerouting
+        ? { isRerouting: false }
         : state,
     ),
   advanceCheckpoint: () =>
@@ -61,7 +99,12 @@ export const useRouteStore = create<RouteState>((set) => ({
 
       const nextCheckpointIndex = state.currentCheckpointIndex + 1;
       if (nextCheckpointIndex >= state.checkpoints.length) {
-        return { status: 'arrived', visitSaveStatus: 'idle', visitSaveError: null };
+        return {
+          status: 'arrived',
+          visitSaveStatus: 'idle',
+          visitSaveError: null,
+          isRerouting: false,
+        };
       }
 
       return { currentCheckpointIndex: nextCheckpointIndex };
@@ -110,6 +153,7 @@ export const useRouteStore = create<RouteState>((set) => ({
             currentCheckpointIndex: 0,
             visitSaveStatus: 'idle',
             visitSaveError: null,
+            isRerouting: false,
           }
         : state,
     ),
@@ -123,5 +167,6 @@ export const useRouteStore = create<RouteState>((set) => ({
       currentCheckpointIndex: 0,
       visitSaveStatus: 'idle',
       visitSaveError: null,
+      isRerouting: false,
     }),
 }));

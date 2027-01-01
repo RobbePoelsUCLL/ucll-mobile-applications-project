@@ -2,7 +2,7 @@
 
 ## Map prototype
 
-The route preview uses CARTO's Voyager raster basemap, based on OpenStreetMap data. The PWA renders it with Leaflet; native iOS and Android render the same Leaflet map inside a WebView. The prototype displays the user's current position only and does not send the destination to the map.
+The route preview uses CARTO's Voyager raster basemap, based on OpenStreetMap data. The PWA renders it with Leaflet; native iOS and Android render the same Leaflet map inside a WebView. The map displays the user's current position and only the next checkpoint; it does not show the destination.
 
 Create a CARTO Basemaps API key at <https://carto.com/basemaps/> and add it to the local `.env` file:
 
@@ -20,4 +20,4 @@ The app requests a hidden walking route from GraphHopper when **Start route** is
 EXPO_PUBLIC_GRAPHHOPPER_API_KEY = <graphhopper-api-key>
 ```
 
-The API key is bundled into client apps and can be extracted. Use a restricted key if GraphHopper supports the restrictions needed for your apps; for production, proxy requests through a trusted backend. The full generated route and destination remain hidden; the map reveals checkpoints one at a time. On arrival, the app saves the visit to the authenticated user's visit history; writes are idempotent for the `(user_id, location_id)` unique constraint.
+The API key is bundled into client apps and can be extracted. Use a restricted key if GraphHopper supports the restrictions needed for your apps; for production, proxy requests through a trusted backend. The full generated route and destination remain hidden; the map reveals checkpoints one at a time. If three consecutive location fixes with accuracy of 50 m or better put the user more than 75 m from the route, the app requests a replacement route to the same hidden destination. Users can also request a reroute if a checkpoint is inaccessible. On arrival, the app saves the visit to the authenticated user's visit history; writes are idempotent for the `(user_id, location_id)` unique constraint.
