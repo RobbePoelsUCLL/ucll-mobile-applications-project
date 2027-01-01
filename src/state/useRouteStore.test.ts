@@ -107,6 +107,64 @@ describe('useRouteStore', () => {
       status: 'arrived',
       destination,
       currentCheckpointIndex: 1,
+      visitSaveStatus: 'idle',
+    });
+  });
+
+  it('allows only one visit save at a time and marks successful completion', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+    useRouteStore.getState().advanceCheckpoint();
+    useRouteStore.getState().advanceCheckpoint();
+
+    expect(useRouteStore.getState().beginVisitSave()).toBe(true);
+    expect(useRouteStore.getState().beginVisitSave()).toBe(false);
+
+    useRouteStore.getState().completeVisitSave();
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'arrived',
+      visitSaveStatus: 'saved',
+      visitSaveError: null,
+    });
+    expect(useRouteStore.getState().beginVisitSave()).toBe(false);
+  });
+
+  it('records save errors and permits retry', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+    useRouteStore.getState().advanceCheckpoint();
+    useRouteStore.getState().advanceCheckpoint();
+    useRouteStore.getState().beginVisitSave();
+
+    useRouteStore.getState().failVisitSave('Network unavailable');
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'arrived',
+      visitSaveStatus: 'error',
+      visitSaveError: 'Network unavailable',
+    });
+    useRouteStore.getState().retryVisitSave();
+    expect(useRouteStore.getState().beginVisitSave()).toBe(true);
+  });
+
+  it('ignores late save results after the route has been stopped', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+    useRouteStore.getState().advanceCheckpoint();
+    useRouteStore.getState().advanceCheckpoint();
+    useRouteStore.getState().beginVisitSave();
+    useRouteStore.getState().stopRoute();
+
+    useRouteStore.getState().completeVisitSave();
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'idle',
+      visitSaveStatus: 'idle',
+      destination: null,
     });
   });
 
