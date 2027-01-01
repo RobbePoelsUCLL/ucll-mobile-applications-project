@@ -1,9 +1,13 @@
 export const colors = {
-  background: '#f9fafb',
+  background: '#f5f7f4',
   surface: '#ffffff',
-  border: '#e5e7eb',
-  text: '#111827',
-  textSecondary: '#6b7280',
+  border: '#e4e9e3',
+  text: '#1f2a24',
+  textSecondary: '#68756c',
+  primary: '#2f7654',
+  primaryDark: '#245d42',
+  primarySoft: '#e8f2eb',
+  danger: '#b42318',
 };
 
 export const spacing = {

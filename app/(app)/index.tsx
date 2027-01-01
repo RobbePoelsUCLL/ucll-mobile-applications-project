@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useAuthStore } from '../../src/state/useAuthStore';
 import { Screen } from '../../src/components/primitives/Screen';
 import { Stack } from '../../src/components/primitives/Stack';
 import { Text } from '../../src/components/primitives/Text';
-import { Checkbox } from '../../src/components/primitives/Checkbox';
-import { Radio } from '../../src/components/primitives/Radio';
 import { EmptyState } from '../../src/components/primitives/EmptyState';
 import { Spinner } from '../../src/components/primitives/Spinner';
 import { StyledButton } from '../../src/components/StyledButton';
+import { Icon } from '../../src/components/primitives/Icon';
 import {
   getLocationsWithThemes,
   getThemes,
@@ -34,6 +33,7 @@ import type { Location as LocationType, Theme } from '../../src/types';
 import { useRouteStore } from '../../src/state/useRouteStore';
 import { CartoMap } from '../../src/components/route/CartoMap';
 import { isCartoBasemapConfigured } from '../../src/lib/cartoBasemap';
+import { colors } from '../../src/theme';
 
 const RADIUS_OPTIONS = [1, 3, 5, 10, 25];
 const MAX_OFF_ROUTE_LOCATION_ACCURACY_METERS = 50;
@@ -479,94 +479,145 @@ export default function HomeScreen() {
     stopRoute();
   }
 
+  const title =
+    routeStatus === 'active'
+      ? 'Follow the checkpoints'
+      : routeStatus === 'arrived'
+        ? "You've made it"
+        : routeStatus === 'preparing'
+          ? 'Preparing your walk'
+          : routeStatus === 'ready'
+            ? 'Ready to start'
+            : 'Start your next adventure';
+  const subtitle =
+    routeStatus === 'active'
+      ? 'Follow the checkpoints to find your surprise destination.'
+      : routeStatus === 'arrived'
+        ? 'Well done! You discovered a new location.'
+        : 'There are many places waiting to be discoverd.';
+
   return (
-    <Screen padding="lg">
-      <Stack gap="lg">
-        <Stack gap="sm">
-          <Text size="xl" weight="bold">Find my next location</Text>
-          {user !== null && <Text size="sm">{user.email}</Text>}
-        </Stack>
+    <Screen padding="none" backgroundColor={colors.background}>
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <View style={styles.headerCopy}>
+            <Text size="sm" weight="bold" color={colors.primary}>PathFinder</Text>
+            <Text size="2xl" weight="bold">{title}</Text>
+            <Text size="md" color={colors.textSecondary}>{subtitle}</Text>
+          </View>
+          {user !== null && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Log out"
+              onPress={() => void handleLogout()}
+              style={styles.logoutButton}
+              testID="logout"
+            >
+              <Icon name="log-out-outline" size={21} color={colors.textSecondary} />
+            </Pressable>
+          )}
+        </View>
 
         {isCatalogLoading ? (
-          <Spinner />
+          <View style={styles.stateCard}>
+            <Spinner size="large" color={colors.primary} />
+            <Text color={colors.textSecondary}>Getting things ready...</Text>
+          </View>
         ) : routeStatus === 'arrived' ? (
-          <EmptyState
-            title={selectedDestination?.name ?? 'You have arrived'}
-            description={selectedDestination?.description ?? undefined}
-            action={
-              <Stack gap="sm">
-                {visitSaveStatus === 'saving' && (
-                  <>
-                    <Text testID="visit-saving">Saving your visit...</Text>
-                    <Spinner />
-                  </>
-                )}
-                {visitSaveStatus === 'error' && (
-                  <>
-                    <Text color="red" testID="visit-save-error">
-                      {visitSaveError ?? 'Could not save this visit.'}
-                    </Text>
-                    <StyledButton
-                      label="Retry saving visit"
-                      onPress={retryVisitSave}
-                      testID="retry-save-visit"
-                    />
-                  </>
-                )}
-                {visitSaveStatus === 'saved' && (
-                  <>
-                    <Text testID="visit-saved">Added to your visited locations.</Text>
-                    <StyledButton
-                      label="Finish"
-                      onPress={handleFinishRoute}
-                      testID="finish-route"
-                    />
-                  </>
-                )}
-              </Stack>
-            }
-          />
-        ) : routeStatus === 'active' ? (
-          startingPoint === null || currentCheckpoint === null ? (
+          <View style={styles.stateCard}>
             <EmptyState
-              title="Route guidance unavailable"
-              description="Stop this route and choose a destination again."
+              title={selectedDestination?.name ?? 'You have arrived'}
+              description={selectedDestination?.description ?? undefined}
               action={
-                <StyledButton
-                  label="Stop route"
-                  onPress={handleCancelRoute}
-                  variant="secondary"
-                  testID="stop-route"
-                />
+                <Stack gap="md" align="stretch">
+                  {visitSaveStatus === 'saving' && (
+                    <View style={styles.inlineStatus}>
+                      <Spinner color={colors.primary} />
+                      <Text testID="visit-saving">Saving your visit...</Text>
+                    </View>
+                  )}
+                  {visitSaveStatus === 'error' && (
+                    <>
+                      <Text color={colors.danger} testID="visit-save-error">
+                        {visitSaveError ?? 'Could not save this visit.'}
+                      </Text>
+                      <StyledButton
+                        label="Retry saving visit"
+                        onPress={retryVisitSave}
+                        testID="retry-save-visit"
+                      />
+                    </>
+                  )}
+                  {visitSaveStatus === 'saved' && (
+                    <>
+                      <Text align="center" color={colors.primary} testID="visit-saved">
+                        Added to your visited places.
+                      </Text>
+                      <StyledButton
+                        label="Finish"
+                        onPress={handleFinishRoute}
+                        testID="finish-route"
+                      />
+                    </>
+                  )}
+                </Stack>
               }
             />
+          </View>
+        ) : routeStatus === 'active' ? (
+          startingPoint === null || currentCheckpoint === null ? (
+            <View style={styles.stateCard}>
+              <EmptyState
+                title="Route guidance unavailable"
+                description="Stop this route and choose a destination again."
+                action={
+                  <StyledButton
+                    label="Stop route"
+                    onPress={handleCancelRoute}
+                    variant="secondary"
+                    testID="stop-route"
+                  />
+                }
+              />
+            </View>
           ) : (
             <Stack gap="md">
-              <Text size="lg" weight="bold">Your surprise route has started</Text>
-              <Text size="sm">
-                Walking route generated: {((walkingRoute?.distanceMeters ?? 0) / 1000).toFixed(1)} km.
-                Showing your location and the next checkpoint only.
+              <View style={styles.routeSummary}>
+                <Icon name="walk-outline" size={21} color={colors.primary} />
+                <Text size="md" weight="medium">
+                  {((walkingRoute?.distanceMeters ?? 0) / 1000).toFixed(1)} km walking
+                </Text>
+              </View>
+              <View style={styles.distanceCard}>
+                <Text size="sm" color={colors.textSecondary}>DISTANCE TO NEXT CHECKPOINT</Text>
+                <Text size="2xl" weight="bold" color={colors.primary} testID="checkpoint-distance">
+                  {distanceToCheckpointMeters ?? '—'} m
+                </Text>
+                <Text size="sm" color={colors.textSecondary}>
+                  Arrive within {DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS} m
+                </Text>
+              </View>
+              <Text size="sm" color={colors.textSecondary}>
+                Blue marker: you. Orange marker: next checkpoint.
               </Text>
-              <Text size="md" weight="medium" testID="checkpoint-distance">
-                Next checkpoint: {distanceToCheckpointMeters ?? '—'} m away
-                {' '}(arrive within {DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS} m)
-              </Text>
-              <Text size="sm">Blue marker: you. Orange marker: next checkpoint.</Text>
               {!isCartoBasemapConfigured && (
-                <Text color="red" testID="carto-key-warning">
+                <Text color={colors.danger} testID="carto-key-warning">
                   Add EXPO_PUBLIC_CARTO_API_KEY to your local environment to load CARTO map tiles.
                 </Text>
               )}
-              {mapError !== '' && <Text color="red">{mapError}</Text>}
-              {locationWatchError !== '' && <Text>{locationWatchError}</Text>}
-              {hapticError !== '' && <Text>{hapticError}</Text>}
+              {mapError !== '' && <Text color={colors.danger}>{mapError}</Text>}
+              {locationWatchError !== '' && (
+                <Text color={colors.textSecondary}>{locationWatchError}</Text>
+              )}
+              {hapticError !== '' && <Text color={colors.textSecondary}>{hapticError}</Text>}
               {routeError !== '' && (
-                <Text color="red" testID="reroute-error">{routeError}</Text>
+                <Text color={colors.danger} testID="reroute-error">{routeError}</Text>
               )}
               {isRerouting && (
-                <Text testID="rerouting">
-                  Finding another walking route. Your destination stays hidden.
-                </Text>
+                <View style={styles.inlineStatus}>
+                  <Spinner color={colors.primary} />
+                  <Text testID="rerouting">Finding another route. Your destination stays hidden.</Text>
+                </View>
               )}
               <CartoMap
                 center={startingPoint}
@@ -589,131 +640,405 @@ export default function HomeScreen() {
             </Stack>
           )
         ) : routeStatus === 'preparing' ? (
-          <EmptyState
-            title="Preparing your walking route"
-            description="Finding a walkable path. Your destination stays hidden."
-            action={
-              <Stack gap="sm">
-                <Spinner />
-                <StyledButton
-                  label="Cancel"
-                  onPress={handleCancelRoute}
-                  variant="secondary"
-                  testID="cancel-route-preparation"
-                />
-              </Stack>
-            }
-          />
-        ) : routeStatus === 'ready' ? (
-          <EmptyState
-            title="Your surprise is ready"
-            description="Start the route when you are ready. The destination will stay hidden."
-            action={
-              <Stack gap="sm">
-                {routeError !== '' && (
-                  <Text color="red" testID="route-error">{routeError}</Text>
-                )}
-                <StyledButton
-                  label="Start route"
-                  onPress={handleStartRoute}
-                  testID="start-route"
-                />
-                <StyledButton
-                  label="Cancel"
-                  onPress={handleCancelRoute}
-                  variant="secondary"
-                  testID="cancel-route"
-                />
-              </Stack>
-            }
-          />
-        ) : (
-          <>
-            <Stack gap="sm">
-              <Text size="lg" weight="bold">Categories</Text>
-              {themes.length === 0 ? (
-                <Text>No categories are available.</Text>
-              ) : (
-                themes.map((theme) => (
-                  <Checkbox
-                    key={theme.id}
-                    label={theme.name}
-                    checked={selectedThemeIds.includes(theme.id)}
-                    onChange={() => toggleTheme(theme.id)}
-                    testID={`theme-${theme.id}`}
+          <View style={styles.stateCard}>
+            <EmptyState
+              title="Finding a walkable path"
+              description="Your destination stays hidden while we prepare the route."
+              action={
+                <Stack gap="md" align="stretch">
+                  <Spinner size="large" color={colors.primary} />
+                  <StyledButton
+                    label="Cancel"
+                    onPress={handleCancelRoute}
+                    variant="secondary"
+                    testID="cancel-route-preparation"
                   />
-                ))
-              )}
-            </Stack>
-
-            <Stack gap="sm">
-              <Text size="lg" weight="bold">Maximum walking radius</Text>
-              {RADIUS_OPTIONS.map((radius) => (
-                <Radio
-                  key={radius}
-                  label={`${radius} km`}
-                  value={String(radius)}
-                  selected={maxDistanceKm === radius}
-                  onSelect={() => {
-                    setMaxDistanceKm(radius);
-                    setNoMatches(false);
-                    stopRoute();
-                  }}
-                  testID={`radius-${radius}`}
-                />
-              ))}
-            </Stack>
-
-            {isLocationLoading ? (
-              <Text>Getting your location...</Text>
-            ) : (
-              <Text size="sm">
-                {currentLocation === null
-                  ? 'Location unavailable'
-                  : 'Your current location is ready'}
-              </Text>
+                </Stack>
+              }
+            />
+          </View>
+        ) : routeStatus === 'ready' ? (
+          <View style={styles.stateCard}>
+            <Icon name="compass-outline" size={32} color={colors.primary} />
+            <Text size="lg" weight="bold" align="center">Your route is ready!</Text>
+            <Text align="center" color={colors.textSecondary}>
+              The destination remains a secret for you to discover.
+            </Text>
+            {routeError !== '' && (
+              <Text color={colors.danger} testID="route-error">{routeError}</Text>
             )}
+            <StyledButton
+              label="Start route"
+              onPress={handleStartRoute}
+              testID="start-route"
+            />
+            <StyledButton
+              label="Cancel route"
+              onPress={handleCancelRoute}
+              variant="secondary"
+              testID="cancel-route"
+            />
+          </View>
+        ) : (
+          <Stack gap="md">
+            <View style={styles.sectionCard}>
+              <View style={styles.sectionHeading}>
+                <View>
+                  <Text size="lg" weight="bold">Choose your categories</Text>
+                  <Text size="sm" color={colors.textSecondary}>
+                    Select all that sound interesting to you.
+                  </Text>
+                </View>
+                {selectedThemeIds.length > 0 && (
+                  <Text size="sm" weight="medium" color={colors.primary}>
+                    {selectedThemeIds.length} selected
+                  </Text>
+                )}
+              </View>
+              {themes.length === 0 ? (
+                <Text color={colors.textSecondary}>No categories are available.</Text>
+              ) : (
+                <View style={styles.categoryGrid}>
+                  {themes.map((theme) => {
+                    const isSelected = selectedThemeIds.includes(theme.id);
+                    return (
+                      <Pressable
+                        key={theme.id}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={theme.name}
+                        accessibilityState={{ checked: isSelected }}
+                        onPress={() => toggleTheme(theme.id)}
+                        style={[
+                          styles.categoryChip,
+                          isSelected && styles.categoryChipSelected,
+                        ]}
+                        testID={`theme-${theme.id}`}
+                      >
+                        <Text
+                          size="md"
+                          weight="medium"
+                          color={isSelected ? colors.primaryDark : colors.text}
+                          numberOfLines={1}
+                        >
+                          {theme.name}
+                        </Text>
+                        {isSelected && (
+                          <Icon name="checkmark-circle" size={19} color={colors.primary} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+
+            <View style={styles.sectionCard}>
+              <View style={styles.sectionHeading}>
+                <View>
+                  <Text size="lg" weight="bold">Maximum walking distance</Text>
+                  <Text size="sm" color={colors.textSecondary}>
+                    How far are you willing to walk?
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.distanceOptions}>
+                {RADIUS_OPTIONS.map((radius) => {
+                  const isSelected = maxDistanceKm === radius;
+                  return (
+                    <Pressable
+                      key={radius}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${radius} kilometers`}
+                      accessibilityState={{ selected: isSelected }}
+                      onPress={() => {
+                        setMaxDistanceKm(radius);
+                        setNoMatches(false);
+                        stopRoute();
+                      }}
+                      style={[
+                        styles.distanceOption,
+                        isSelected && styles.distanceOptionSelected,
+                      ]}
+                      testID={`radius-${radius}`}
+                    >
+                      <Text
+                        size="sm"
+                        weight="medium"
+                        color={isSelected ? colors.primaryDark : colors.textSecondary}
+                      >
+                        {radius} km
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.locationStatus}>
+              <View style={styles.locationIcon}>
+                <Icon name="location-outline" size={19} color={colors.primary} />
+              </View>
+              <View style={styles.locationCopy}>
+                <Text size="sm" weight="medium">
+                  {isLocationLoading
+                    ? 'Finding your location'
+                    : currentLocation === null
+                      ? 'GPS location unavailable'
+                      : 'GPS location activated'}
+                </Text>
+                <Text size="sm" color={colors.textSecondary}>
+                  {currentLocation === null
+                    ? 'Allow location access to find nearby places.'
+                    : 'Location data is only used to choose a nearby destination.'}
+                </Text>
+              </View>
+              {!isLocationLoading && (
+                <View
+                  style={[
+                    styles.locationDot,
+                    currentLocation === null && styles.locationDotUnavailable,
+                  ]}
+                />
+              )}
+            </View>
 
             {error !== '' && (
-              <Text color="red" testID="selection-error">
-                {error}
-              </Text>
+              <View style={styles.errorCard}>
+                <Icon name="alert-circle-outline" size={20} color={colors.danger} />
+                <Text color={colors.danger} testID="selection-error">{error}</Text>
+              </View>
             )}
 
             {noMatches ? (
-              <EmptyState
-                title="No locations found"
-                description="No unvisited location matches these categories within the selected radius."
-                action={
-                  <Stack gap="sm">
-                    <StyledButton
-                      label="Expand radius"
-                      onPress={expandRadius}
-                      testID="expand-radius"
-                    />
-                    <StyledButton
-                      label="Change categories"
-                      onPress={changeCategories}
-                      variant="secondary"
-                      testID="change-categories"
-                    />
-                  </Stack>
-                }
-              />
+              <View style={styles.emptyPanel}>
+                <Icon name="search-outline" size={27} color={colors.textSecondary} />
+                <Text size="lg" weight="bold" align="center">No places found</Text>
+                <Text align="center" color={colors.textSecondary}>
+                  Try a wider distance or choose different categories.
+                </Text>
+                <View style={styles.emptyActions}>
+                  <StyledButton
+                    label="Expand distance"
+                    onPress={expandRadius}
+                    testID="expand-radius"
+                  />
+                  <StyledButton
+                    label="Change categories"
+                    onPress={changeCategories}
+                    variant="secondary"
+                    testID="change-categories"
+                  />
+                </View>
+              </View>
             ) : (
-              <StyledButton
-                label="Find location"
-                onPress={findLocation}
-                isLoading={isSelecting}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Find a surprise location"
+                accessibilityState={{ disabled: isSelecting }}
+                disabled={isSelecting}
+                onPress={() => void findLocation()}
+                style={[styles.findButton, isSelecting && styles.findButtonDisabled]}
                 testID="find-location"
-              />
+              >
+                {isSelecting ? (
+                  <Spinner size="small" color={colors.surface} />
+                ) : (
+                  <>
+                    <Icon name="map-outline" size={20} color={colors.surface} />
+                    <Text size="lg" weight="bold" color={colors.surface}>
+                      Find a surprise location
+                    </Text>
+                    <Icon name="arrow-forward" size={19} color={colors.surface} />
+                  </>
+                )}
+              </Pressable>
             )}
-          </>
+          </Stack>
         )}
-
-        <StyledButton label="Log out" onPress={handleLogout} variant="secondary" testID="logout" />
-      </Stack>
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  content: {
+    width: '100%',
+    maxWidth: 620,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 28,
+    flexGrow: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 24,
+  },
+  brandMark: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+  },
+  headerCopy: { flex: 1, gap: 3 },
+  logoutButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionCard: {
+    padding: 18,
+    gap: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  categoryChip: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    maxWidth: '49%',
+    minHeight: 50,
+    paddingHorizontal: 13,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  categoryChipSelected: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
+  distanceOptions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  distanceOption: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: 3,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  distanceOptionSelected: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
+  locationStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    borderRadius: 16,
+    backgroundColor: colors.primarySoft,
+  },
+  locationIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  locationCopy: { flex: 1 },
+  locationDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+  },
+  locationDotUnavailable: { backgroundColor: colors.danger },
+  errorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: '#fff0ee',
+  },
+  findButton: {
+    minHeight: 58,
+    paddingHorizontal: 18,
+    borderRadius: 17,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  findButtonDisabled: { opacity: 0.7 },
+  emptyPanel: {
+    alignItems: 'center',
+    gap: 10,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
+  emptyActions: { width: '100%', gap: 10, marginTop: 6 },
+  stateCard: {
+    alignItems: 'center',
+    gap: 14,
+    padding: 22,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
+  inlineStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  routeSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+  },
+  distanceCard: {
+    alignItems: 'center',
+    gap: 4,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
+});
 
