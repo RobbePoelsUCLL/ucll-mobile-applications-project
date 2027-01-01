@@ -95,6 +95,70 @@ describe('useRouteStore', () => {
     });
   });
 
+  it('replaces the remaining route after a successful reroute without revealing the destination', () => {
+    const reroutedStartingPoint = { latitude: 50.82, longitude: 4.32 };
+    const reroutedDestination = { latitude: 50.85, longitude: 4.35 };
+    const reroutedRoute = {
+      coordinates: [reroutedStartingPoint, reroutedDestination],
+      distanceMeters: 8000,
+      durationMilliseconds: 3600000,
+    };
+    const reroutedCheckpoints: RouteCheckpoint[] = [
+      { coordinate: { latitude: 50.83, longitude: 4.33 }, distanceFromStartMeters: 300 },
+      { coordinate: reroutedDestination, distanceFromStartMeters: 8000 },
+    ];
+
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+    useRouteStore.getState().advanceCheckpoint();
+    useRouteStore.getState().beginReroute();
+
+    useRouteStore.getState().completeReroute(reroutedRoute, reroutedCheckpoints);
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'active',
+      destination,
+      walkingRoute: reroutedRoute,
+      checkpoints: reroutedCheckpoints,
+      currentCheckpointIndex: 0,
+      isRerouting: false,
+    });
+  });
+
+  it('allows only one reroute and preserves the active route on failure', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+
+    expect(useRouteStore.getState().beginReroute()).toBe(true);
+    expect(useRouteStore.getState().beginReroute()).toBe(false);
+    useRouteStore.getState().failReroute();
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'active',
+      walkingRoute,
+      checkpoints,
+      isRerouting: false,
+    });
+  });
+
+  it('ignores a reroute result after the route has been stopped', () => {
+    useRouteStore.getState().prepareRoute(destination, startingPoint);
+    useRouteStore.getState().beginRoutePreparation();
+    useRouteStore.getState().startRoute(walkingRoute, checkpoints);
+    useRouteStore.getState().beginReroute();
+    useRouteStore.getState().stopRoute();
+
+    useRouteStore.getState().completeReroute(walkingRoute, checkpoints);
+
+    expect(useRouteStore.getState()).toMatchObject({
+      status: 'idle',
+      destination: null,
+      isRerouting: false,
+    });
+  });
+
   it('marks the route arrived after the final checkpoint', () => {
     useRouteStore.getState().prepareRoute(destination, startingPoint);
     useRouteStore.getState().beginRoutePreparation();
