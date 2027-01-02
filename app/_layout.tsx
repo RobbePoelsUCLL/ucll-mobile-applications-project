@@ -23,7 +23,12 @@ export default function RootLayout() {
       return;
     }
 
-    void navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+    const manifestUrl = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.href;
+    const serviceWorkerUrl = manifestUrl
+      ? new URL('sw.js', manifestUrl)
+      : new URL('./sw.js', document.baseURI);
+
+    void navigator.serviceWorker.register(serviceWorkerUrl).catch((error: unknown) => {
       console.error('Could not register the PWA service worker.', error);
     });
   }, []);
