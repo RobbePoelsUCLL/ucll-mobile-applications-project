@@ -25,7 +25,12 @@ export function CartoMapLeaflet({
       center={[center.latitude, center.longitude]}
       zoom={15}
       scrollWheelZoom={false}
-      style={{ height: 340, width: '100%' }}
+      style={{
+        height: 340,
+        width: '100%',
+        touchAction: 'none',
+        overscrollBehavior: 'contain',
+      }}
     >
       <FollowPosition
         latitude={currentPosition.latitude}

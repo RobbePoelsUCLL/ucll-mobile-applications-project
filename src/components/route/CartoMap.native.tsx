@@ -89,6 +89,7 @@ export function CartoMap({ center, currentPosition, checkpoint, onError }: Carto
         ]}
         javaScriptEnabled
         scrollEnabled={false}
+        nestedScrollEnabled
         onLoadEnd={() => setIsLoaded(true)}
         onError={handleError}
         onMessage={(event) => {
