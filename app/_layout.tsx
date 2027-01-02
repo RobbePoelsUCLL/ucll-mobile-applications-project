@@ -18,6 +18,16 @@ export default function RootLayout() {
     initializeSession();
   }, [initializeSession]);
 
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+
+    void navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+      console.error('Could not register the PWA service worker.', error);
+    });
+  }, []);
+
   if (!fontsLoaded && fontError === null) {
     return (
       <View style={styles.fontLoading}>
