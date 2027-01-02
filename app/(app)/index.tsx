@@ -566,7 +566,7 @@ export default function HomeScreen() {
               <View style={styles.routeSummary}>
                 <Icon name="walk-outline" size={21} color={colors.primary} />
                 <Text size="md" weight="medium">
-                  {((walkingRoute?.distanceMeters ?? 0) / 1000).toFixed(1)} km walking
+                  {((walkingRoute?.distanceMeters ?? 0) / 1000).toFixed(1)} km
                 </Text>
               </View>
               <View style={styles.distanceCard}>
@@ -575,11 +575,11 @@ export default function HomeScreen() {
                   {distanceToCheckpointMeters ?? '—'} m
                 </Text>
                 <Text size="sm" color={colors.textSecondary}>
-                  Arrive within {DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS} m
+                  Arrive within {DEFAULT_CHECKPOINT_ARRIVAL_RADIUS_METERS} m to continue
                 </Text>
               </View>
               <Text size="sm" color={colors.textSecondary}>
-                Blue marker: you. Orange marker: next checkpoint.
+                Walk to the orange checkpoint. The blue marker is you.
               </Text>
               {!isCartoBasemapConfigured && (
                 <Text color={colors.danger} testID="carto-key-warning">
@@ -847,7 +847,7 @@ const styles = StyleSheet.create({
     maxWidth: 620,
     alignSelf: 'center',
     paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingTop: 10,
     paddingBottom: 28,
     flexGrow: 1,
   },
@@ -995,7 +995,7 @@ const styles = StyleSheet.create({
   routeSummary: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 5,
     alignSelf: 'flex-start',
     paddingHorizontal: 13,
     paddingVertical: 9,

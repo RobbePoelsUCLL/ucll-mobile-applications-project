@@ -92,7 +92,7 @@ export default function ProfileScreen() {
           <View>
             <Text size="lg" weight="bold">Visited locations</Text>
             <Text size="sm" color={colors.textSecondary}>
-              Places you’ve already explored.
+              Places you already explored.
             </Text>
           </View>
           {!isLoading && visitError === '' && (
@@ -107,7 +107,7 @@ export default function ProfileScreen() {
         {isLoading ? (
           <View style={styles.statusCard}>
             <Spinner size="large" color={colors.primary} />
-            <Text color={colors.textSecondary}>Loading your visited places...</Text>
+            <Text color={colors.textSecondary}>Loading your visited locations...</Text>
           </View>
         ) : visitError !== '' ? (
           <View style={styles.statusCard}>
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     maxWidth: 620,
     alignSelf: 'center',
     paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingTop: 10,
     paddingBottom: 28,
     flexGrow: 1,
     gap: 18,
