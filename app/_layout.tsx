@@ -1,15 +1,40 @@
 import { useEffect } from 'react';
 import { Slot } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthStore } from '../src/state/useAuthStore';
+import { View, StyleSheet } from 'react-native';
+import { Spinner } from '../src/components/primitives/Spinner';
+import { Text } from '../src/components/primitives/Text';
+import { colors, spacing } from '../src/theme';
 
 export default function RootLayout() {
   const initializeSession = useAuthStore((state) => state.initializeSession);
+  const [fontsLoaded, fontError] = useFonts(Ionicons.font);
 
   useEffect(() => {
     initializeSession();
   }, [initializeSession]);
+
+  if (!fontsLoaded && fontError === null) {
+    return (
+      <View style={styles.fontLoading}>
+        <Spinner size="large" color={colors.primary} />
+        <Text color={colors.textSecondary}>Loading the app...</Text>
+      </View>
+    );
+  }
+
+  if (fontError !== null) {
+    return (
+      <View style={styles.fontError}>
+        <Text size="lg" weight="bold">Could not load the app icon font</Text>
+        <Text color={colors.danger}>{fontError.message}</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>
@@ -18,3 +43,21 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  fontLoading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.background,
+  },
+  fontError: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.background,
+  },
+});
