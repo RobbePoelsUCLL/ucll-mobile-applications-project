@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "UCLL Mobile Starter",
-    "slug": "ucll-mobile-starter",
+    "name": "PathFinder",
+    "slug": "path-finder",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "ucllstarter",
@@ -9,14 +9,14 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ucllmobilestarter"
+      "bundleIdentifier": "com.pathfinderapp"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.nielsjacobs.ucllmobilestarter"
+      "package": "com.robbepoels.pathfinderapp"
     },
     "web": {
       "bundler": "metro",
