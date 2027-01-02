@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Redirect, Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuthStore } from '../../src/state/useAuthStore';
 import { useRouteStore } from '../../src/state/useRouteStore';
@@ -11,6 +12,7 @@ export default function AppLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isLoading = useAuthStore((state) => state.isLoading);
   const stopRoute = useRouteStore((state) => state.stopRoute);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!isAuthenticated) stopRoute();
@@ -37,7 +39,14 @@ export default function AppLayout() {
           borderTopColor: colors.border,
           borderTopWidth: 1,
           paddingTop: 7,
-          paddingBottom: 7,
+          paddingBottom:
+            Platform.OS === 'android'
+              ? Math.max(insets.bottom, 32)
+              : insets.bottom + 7,
+          height:
+            Platform.OS === 'android'
+              ? Math.max(70, 49 + insets.bottom)
+              : undefined,
         },
         tabBarLabelStyle: {
           fontSize: 11,

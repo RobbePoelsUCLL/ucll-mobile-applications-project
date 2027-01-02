@@ -3,7 +3,7 @@ import { Slot } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../src/state/useAuthStore';
 import { View, StyleSheet } from 'react-native';
 import { Spinner } from '../src/components/primitives/Spinner';
@@ -39,12 +39,15 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Slot />
+      <SafeAreaView edges={['top']} style={styles.app}>
+        <Slot />
+      </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  app: { flex: 1, backgroundColor: colors.background },
   fontLoading: {
     flex: 1,
     alignItems: 'center',
