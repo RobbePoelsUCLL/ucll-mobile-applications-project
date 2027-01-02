@@ -1,4 +1,5 @@
 import { TextInput, View, StyleSheet } from 'react-native';
+import { colors, spacing } from '../../../src/theme';
 import { Text } from './Text';
 
 interface InputFieldProps {
@@ -39,6 +40,13 @@ export function InputField({
 
 const styles = StyleSheet.create({
   container: {},
-  input: {},
+  input: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: 16,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginVertical: spacing.sm
+  },
   inputError: {},
 });
