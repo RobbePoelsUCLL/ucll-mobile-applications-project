@@ -31,7 +31,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
   logout: async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error(error.message);
     set({ user: null, isAuthenticated: false });
   },
   initializeSession: () => {
