@@ -10,9 +10,8 @@ describe('Login screen', () => {
   });
 
   it('logs in with valid credentials and navigates to home', () => {
-    // Replace with your Supabase test credentials before running this test
-    const testEmail = 'test@example.com';
-    const testPassword = 'password123';
+    const testEmail = 'johndoe@example.com';
+    const testPassword = 'John123!';
 
     cy.get('[data-testid="email-input"]').type(testEmail);
     cy.get('[data-testid="password-input"]').type(testPassword);
