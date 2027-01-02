@@ -12,8 +12,8 @@ export default function Root({ children }: PropsWithChildren) {
           content="width=device-width, initial-scale=1, shrink-to-fit=no"
         />
         <meta name="theme-color" content="#fffdef" />
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="icon" href="/icons/icon-192.png" />
+        <link rel="manifest" href="./manifest.json" />
+        <link rel="icon" href="./icons/icon-192.png" />
         <ScrollViewStyleReset />
       </head>
       <body>{children}</body>
