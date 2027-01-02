@@ -33,12 +33,14 @@ import { useRouteStore } from '../../src/state/useRouteStore';
 import { CartoMap } from '../../src/components/route/CartoMap';
 import { isCartoBasemapConfigured } from '../../src/lib/cartoBasemap';
 import { colors } from '../../src/theme';
+import { useOnlineStatus } from '../../src/hooks/useOnlineStatus';
 
 const RADIUS_OPTIONS = [1, 3, 5, 10, 25];
 const MAX_OFF_ROUTE_LOCATION_ACCURACY_METERS = 50;
 const REQUIRED_OFF_ROUTE_READINGS = 3;
 
 export default function HomeScreen() {
+  const isOffline = useOnlineStatus() === false;
   const routeStatus = useRouteStore((state) => state.status);
   const prepareRoute = useRouteStore((state) => state.prepareRoute);
   const startRoute = useRouteStore((state) => state.startRoute);
@@ -95,6 +97,11 @@ export default function HomeScreen() {
       : null;
 
   const rerouteFrom = useCallback(async (position: Coordinates) => {
+    if (isOffline) {
+      setRouteError('You are offline. Your current checkpoint remains available; reconnect to reroute.');
+      return;
+    }
+
     if (
       selectedDestination === null ||
       selectedDestination.latitude === null ||
@@ -138,7 +145,14 @@ export default function HomeScreen() {
         routeRequestController.current = null;
       }
     }
-  }, [beginReroute, completeReroute, failReroute, selectedDestination]);
+  }, [beginReroute, completeReroute, failReroute, isOffline, selectedDestination]);
+
+  useEffect(() => {
+    if (!isOffline) {
+      offRouteReadings.current = 0;
+      automaticRerouteAttempted.current = false;
+    }
+  }, [isOffline]);
 
   useEffect(() => {
     let isMounted = true;
@@ -402,6 +416,11 @@ export default function HomeScreen() {
   }
 
   async function handleStartRoute() {
+    if (isOffline) {
+      setRouteError('An internet connection is needed to prepare your walking route.');
+      return;
+    }
+
     if (selectedDestination === null || startingPoint === null) {
       setRouteError('The selected location is no longer available. Please choose another one.');
       return;
@@ -590,6 +609,11 @@ export default function HomeScreen() {
               {locationWatchError !== '' && (
                 <Text color={colors.textSecondary}>{locationWatchError}</Text>
               )}
+              {isOffline && (
+                <Text size="sm" color={colors.textSecondary} testID="route-offline-guidance">
+                  While offline, GPS and this checkpoint still work, but map tiles and rerouting may need an internet connection.
+                </Text>
+              )}
               {hapticError !== '' && <Text color={colors.textSecondary}>{hapticError}</Text>}
               {routeError !== '' && (
                 <Text color={colors.danger} testID="reroute-error">{routeError}</Text>
@@ -610,6 +634,7 @@ export default function HomeScreen() {
                 label="Can't reach this checkpoint? Reroute"
                 onPress={handleManualReroute}
                 isLoading={isRerouting}
+                disabled={isOffline}
                 testID="reroute-route"
               />
               <StyledButton
@@ -645,12 +670,18 @@ export default function HomeScreen() {
             <Text align="center" color={colors.textSecondary}>
               The destination remains a secret for you to discover.
             </Text>
+            {isOffline && (
+              <Text align="center" color={colors.danger} testID="start-route-offline">
+                Connect to the internet to generate your walking route.
+              </Text>
+            )}
             {routeError !== '' && (
               <Text color={colors.danger} testID="route-error">{routeError}</Text>
             )}
             <StyledButton
               label="Start route"
               onPress={handleStartRoute}
+              disabled={isOffline}
               testID="start-route"
             />
             <StyledButton
