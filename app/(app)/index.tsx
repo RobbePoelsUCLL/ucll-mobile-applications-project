@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
-import { useAuthStore } from '../../src/state/useAuthStore';
 import { Screen } from '../../src/components/primitives/Screen';
 import { Stack } from '../../src/components/primitives/Stack';
 import { Text } from '../../src/components/primitives/Text';
@@ -40,7 +39,6 @@ const MAX_OFF_ROUTE_LOCATION_ACCURACY_METERS = 50;
 const REQUIRED_OFF_ROUTE_READINGS = 3;
 
 export default function HomeScreen() {
-  const { user, logout } = useAuthStore();
   const routeStatus = useRouteStore((state) => state.status);
   const prepareRoute = useRouteStore((state) => state.prepareRoute);
   const startRoute = useRouteStore((state) => state.startRoute);
@@ -462,12 +460,6 @@ export default function HomeScreen() {
     });
   }
 
-  async function handleLogout() {
-    routeRequestController.current?.abort();
-    stopRoute();
-    await logout();
-  }
-
   function handleFinishRoute() {
     if (visitSaveStatus !== 'saved' || selectedDestination === null) return;
 
@@ -505,17 +497,6 @@ export default function HomeScreen() {
             <Text size="2xl" weight="bold">{title}</Text>
             <Text size="md" color={colors.textSecondary}>{subtitle}</Text>
           </View>
-          {user !== null && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Log out"
-              onPress={() => void handleLogout()}
-              style={styles.logoutButton}
-              testID="logout"
-            >
-              <Icon name="log-out-outline" size={21} color={colors.textSecondary} />
-            </Pressable>
-          )}
         </View>
 
         {isCatalogLoading ? (
@@ -885,16 +866,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   headerCopy: { flex: 1, gap: 3 },
-  logoutButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   sectionCard: {
     padding: 18,
     gap: 16,
